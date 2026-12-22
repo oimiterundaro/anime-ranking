@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>アニメランキングメーカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#eef1f6; --surface:#ffffff; --surface2:#f4f6fa; --ink:#17203a; --muted:#5b657d;
+    --line:#d8deea; --accent:#e8442e; --accent-ink:#ffffff; --accent2:#1d4ed8;
+    --gold:#b8860b; --gold-bg:#fdf3d7; --silver-bg:#eef1f6; --bronze-bg:#f7e8dc;
+    --ok:#157347; --warn:#b3261e; --chip:#e6ebf5; --shadow:0 10px 30px rgba(23,32,58,.10);
+    color-scheme:light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1220; --surface:#171f33; --surface2:#1d2742; --ink:#eef1f9; --muted:#a7b0c6;
+      --line:#2c3856; --accent:#ff5a3c; --accent2:#7aa5ff; --gold:#e7c65a; --gold-bg:#3a3114;
+      --silver-bg:#232e49; --bronze-bg:#3a2a1c; --ok:#4cc38a; --warn:#ff8a80; --chip:#232e49;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-text-size-adjust:100%;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.45}
+  :focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px 16px 96px}
+  @media(min-width:901px){.wrap{padding-bottom:48px}}
+
+  /* ---------- header / controls ---------- */
+  .season-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 20px;margin:4px 0 6px}
+  h1{font-size:clamp(26px,5vw,40px);font-weight:900;line-height:1.15;margin:0;letter-spacing:.01em}
+  .season-months{color:var(--muted);font-weight:700;padding-bottom:6px}
+  .controls{
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    padding:14px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin:12px 0 18px;
+  }
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:100%}
+  .field label{font-size:12px;font-weight:700;color:var(--muted)}
+  select,input[type="text"],input[type="search"],textarea{
+    background:var(--surface2);border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;min-height:42px;
+  }
+  .season-pick{display:flex;gap:8px;align-items:end;flex-wrap:wrap;max-width:100%}
+  .season-pick select{min-width:0}
+  @media(max-width:640px){
+    .controls .field:first-child{flex:1 1 100%}
+    .season-pick{flex-wrap:nowrap;width:100%}
+    .season-pick .nav-btn{flex:none}
+    #yearSelect{flex:0 1 104px}
+    #seasonSelect{flex:1 1 0}
+  }
+  .nav-btn{
+    min-width:42px;min-height:42px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface2);font-weight:900;font-size:18px;line-height:1;
+  }
+  .author-field{flex:1 1 200px;max-width:340px}
+  .author-field input{width:100%}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:20px;align-items:start}
+  @media(max-width:900px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    .panel{order:-1}
+  }
+  .section-title{font-size:19px;font-weight:900;margin:2px 0 4px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .section-title .count{font-size:13px;color:var(--muted);font-weight:700}
+
+  /* ---------- catalog ---------- */
+  .catalog-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px}
+  .catalog-tools input[type="search"]{flex:1 1 180px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{
+    min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);
+    background:var(--surface);font-weight:700;font-size:14px;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:14px}
+  @media(max-width:560px){.grid{grid-template-columns:repeat(auto-fill,minmax(103px,1fr));gap:10px}}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    display:flex;flex-direction:column;position:relative;
+  }
+  .card.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+  .cover{position:relative;aspect-ratio:23/32;background:var(--chip);overflow:hidden}
+  .cover .fallback{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:10px;font-weight:900;color:var(--muted);font-size:14px;line-height:1.5;word-break:break-all;
+  }
+  .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .rank-badge{
+    position:absolute;top:8px;left:8px;z-index:2;background:var(--accent);color:#fff;font-weight:900;
+    border-radius:999px;padding:3px 11px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.3);
+    font-family:"Archivo","Zen Kaku Gothic New",sans-serif;
+  }
+  .rank-badge.out{background:var(--ink);color:var(--bg)}
+  .card-body{padding:9px 10px 10px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card-title{font-weight:700;font-size:14px;line-height:1.45;word-break:break-word}
+  .card-title a{color:inherit;text-decoration:none}
+  .card-title a:hover{text-decoration:underline}
+  .card-meta{font-size:11.5px;color:var(--muted);font-weight:700;display:flex;gap:6px;flex-wrap:wrap}
+  .fmt{color:var(--accent2)}
+  .card-actions{margin-top:auto;display:flex;gap:6px}
+  .card-actions button{
+    flex:1;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--surface2);
+    font-weight:700;font-size:13px;padding:4px 2px;
+  }
+  .card-actions button.add-rank{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .card-actions button.remove{background:transparent;color:var(--warn);border-color:var(--warn)}
+  .empty-box{
+    background:var(--surface);border:1px dashed var(--line);border-radius:14px;
+    padding:28px 18px;text-align:center;color:var(--muted);line-height:1.8;
+  }
+  .empty-box button{
+    min-height:42px;padding:8px 20px;border-radius:10px;border:none;background:var(--accent);
+    color:var(--accent-ink);font-weight:900;margin-top:10px;
+  }
+
+  /* ---------- ranking panel ---------- */
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    padding:16px;
+  }
+  /* PCでもランキングカラム内にスクロールバーを出さず、全部をそのまま表示する
+     （sticky + max-height だと下部が見切れるため、通常の流れで置く） */
+  .panel h2{font-size:18px;font-weight:900;margin:0 0 2px}
+  .panel h3{font-size:15px;font-weight:900;margin:18px 0 6px}
+  .panel .sub{font-size:12.5px;color:var(--muted);line-height:1.6;margin:0 0 10px}
+  .rank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .rank-row{
+    border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--surface2);
+  }
+  .rank-row.dragging{opacity:.45}
+  .rank-row-top{display:flex;gap:10px;align-items:center}
+  .rank-num{
+    font-family:"Archivo",sans-serif;font-weight:800;font-size:24px;min-width:44px;text-align:center;
+    line-height:1.05;
+  }
+  .rank-num small{display:block;font-size:10px;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;color:var(--muted)}
+  .rank-row.r1 .rank-num{color:var(--gold)}
+  .thumb{width:40px;height:56px;border-radius:6px;object-fit:cover;background:var(--chip);flex:none}
+  .thumb-fallback{
+    width:40px;height:56px;border-radius:6px;background:var(--chip);flex:none;
+    display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--muted);font-size:15px;
+  }
+  .rank-title{font-weight:700;font-size:15px;line-height:1.45;flex:1;min-width:0;word-break:break-word}
+  .row-btns{display:flex;gap:6px;margin-top:8px}
+  .row-btns button{
+    flex:1;min-width:0;min-height:40px;border-radius:8px;border:1px solid var(--line);
+    background:var(--surface);font-size:15px;font-weight:700;padding:2px 6px;
+  }
+  .row-btns button.tie-btn{font-size:13px}
+  .row-btns button.tie-btn[aria-pressed="true"]{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .row-btns button.del{color:var(--warn)}
+  .comment-input{width:100%;margin-top:8px;min-height:38px;font-size:14px;padding:7px 10px}
+  .panel-empty{color:var(--muted);font-size:13.5px;line-height:1.7;border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center}
+
+  .share-box{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .primary-btn{
+    width:100%;min-height:50px;border:none;border-radius:12px;background:var(--accent);
+    color:var(--accent-ink);font-weight:900;font-size:16px;
+  }
+  .share-box textarea{
+    width:100%;margin-top:10px;font-size:12px;line-height:1.6;word-break:break-all;resize:vertical;
+  }
+  .share-btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .share-btns button,.share-btns a{
+    flex:1 1 140px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);
+    font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;
+    text-decoration:none;color:inherit;text-align:center;padding:6px;
+  }
+  .open-box{
+    background:var(--surface);border:2px solid var(--accent2);border-radius:16px;box-shadow:var(--shadow);
+    padding:14px;margin:12px 0 0;
+  }
+  .open-box h2{font-size:15px;font-weight:900;margin:0 0 4px}
+  .open-box p{font-size:12.5px;color:var(--muted);line-height:1.65;margin:0 0 10px}
+  .open-row{display:flex;gap:8px;align-items:stretch}
+  .open-row textarea{flex:1;min-width:0;font-size:12px;line-height:1.6;word-break:break-all;resize:vertical}
+  .open-row button{
+    flex:none;min-height:44px;padding:8px 18px;border:none;border-radius:10px;background:var(--accent2);
+    color:#fff;font-weight:900;font-size:14px;
+  }
+  @media(max-width:560px){.open-row{flex-direction:column}.open-row button{width:100%}}
+  .status{min-height:20px;font-size:13px;font-weight:700;color:var(--ok);margin-top:8px;line-height:1.5}
+  .status.warn{color:var(--warn)}
+
+  /* ---------- view mode ---------- */
+  .view-wrap{max-width:760px;margin:0 auto}
+  .view-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .view-row{
+    display:flex;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);
+    border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);
+  }
+  .view-row.r1{background:var(--gold-bg)}
+  .view-row.r2{background:var(--silver-bg)}
+  .view-row.r3{background:var(--bronze-bg)}
+  .view-rank{font-family:"Archivo",sans-serif;font-weight:800;font-size:38px;min-width:64px;text-align:center;line-height:1}
+  .view-rank small{display:block;font-size:12px;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;color:var(--muted);margin-top:3px}
+  .view-row.r1 .view-rank{color:var(--gold)}
+  .view-cover{width:74px;height:103px;border-radius:9px;object-fit:cover;background:var(--chip);flex:none}
+  .view-cover-fallback{
+    width:74px;height:103px;border-radius:9px;background:var(--chip);flex:none;display:flex;
+    align-items:center;justify-content:center;font-weight:900;color:var(--muted);padding:6px;text-align:center;font-size:12px;
+  }
+  .view-row.r1 .view-cover,.view-row.r1 .view-cover-fallback{width:92px;height:128px}
+  .view-main{min-width:0}
+  .view-title{font-weight:900;font-size:18px;line-height:1.45;word-break:break-word}
+  .view-row.r1 .view-title{font-size:21px}
+  .view-title a{color:inherit;text-decoration:none}
+  .view-title a:hover{text-decoration:underline}
+  .view-meta{font-size:12px;color:var(--muted);font-weight:700;margin-top:3px}
+  .view-comment{margin-top:7px;font-size:14.5px;line-height:1.65;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 11px;display:inline-block}
+  @media(max-width:560px){
+    .view-row{gap:11px;padding:11px 12px}
+    .view-rank{font-size:29px;min-width:48px}
+    .view-cover,.view-cover-fallback{width:56px;height:78px}
+    .view-row.r1 .view-cover,.view-row.r1 .view-cover-fallback{width:68px;height:95px}
+    .view-title{font-size:15.5px}
+    .view-row.r1 .view-title{font-size:17px}
+  }
+  .view-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .view-actions button{
+    flex:1 1 200px;min-height:50px;border-radius:12px;font-weight:900;font-size:15px;
+    border:1px solid var(--line);background:var(--surface);
+  }
+  .view-actions button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .out-title{font-size:17px;font-weight:900;margin:26px 0 0}
+
+  /* ---------- modal / bottom bar / footer ---------- */
+  .modal-back{
+    position:fixed;inset:0;background:rgba(10,14,26,.55);display:flex;align-items:center;justify-content:center;
+    padding:20px;z-index:50;
+  }
+  .modal{background:var(--surface);border-radius:16px;padding:22px;max-width:420px;width:100%;box-shadow:var(--shadow)}
+  .modal p{line-height:1.75;margin:0 0 16px}
+  .modal-btns{display:flex;gap:10px}
+  .modal-btns button{flex:1;min-height:48px;border-radius:11px;font-weight:900;border:1px solid var(--line);background:var(--surface2)}
+  .modal-btns button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .bottom-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:none;gap:12px;align-items:center;
+  }
+  @media(max-width:900px){.bottom-bar{display:flex}}
+  .bottom-bar .bb-count{font-weight:900;font-size:14px;white-space:nowrap}
+  .bottom-bar button{
+    flex:1;min-height:46px;border:none;border-radius:11px;background:var(--accent);
+    color:var(--accent-ink);font-weight:900;font-size:15px;
+  }
+  footer{margin-top:34px;font-size:12px;color:var(--muted);line-height:1.8}
+  footer a{color:var(--accent2)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ======== 編集モード ======== -->
+  <div id="editView">
+    <div class="season-head">
+      <h1 id="editTitle">アニメランキングメーカー</h1>
+      <span class="season-months" id="seasonMonths"></span>
+    </div>
+
+    <section class="open-box" aria-label="共有リンクからランキングを開く">
+      <h2>共有されたランキングを開く</h2>
+      <p>リンクを開いてもランキングが表示されない場合は、受け取ったリンク全体をコピーしてここに貼ってください（貼るだけで開きます。「?v=1…」で始まる末尾の文字列だけでも、ページのどこに貼っても大丈夫です）。</p>
+      <div class="open-row">
+        <textarea id="openText" rows="2" placeholder="例：https://…?v=1&amp;s=2026-fall&amp;r=…"></textarea>
+        <button type="button" id="openBtn">ランキングを開く</button>
+      </div>
+      <p class="status" id="openStatus" aria-live="polite"></p>
+    </section>
+
+    <div class="controls">
+      <div class="field">
+        <div class="season-pick">
+          <button type="button" class="nav-btn" id="prevSeason" aria-label="前のクール">‹</button>
+          <select id="yearSelect" aria-label="年"></select>
+          <select id="seasonSelect" aria-label="クール">
+            <option value="winter">冬アニメ（1〜3月）</option>
+            <option value="spring">春アニメ（4〜6月）</option>
+            <option value="summer">夏アニメ（7〜9月）</option>
+            <option value="fall">秋アニメ（10〜12月）</option>
+          </select>
+          <button type="button" class="nav-btn" id="nextSeason" aria-label="次のクール">›</button>
+        </div>
+      </div>
+      <div class="field author-field">
+        <label for="authorInput">作者名（任意・共有リンクに入ります）</label>
+        <input type="text" id="authorInput" maxlength="24" autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="layout">
+      <section aria-label="作品一覧">
+        <h2 class="section-title"><span id="catalogTitle">作品一覧</span><span class="count" id="catalogCount"></span></h2>
+        <div class="catalog-tools">
+          <input type="search" id="searchInput" placeholder="タイトルで絞り込み" aria-label="タイトルで絞り込み" />
+          <div class="chips" role="group" aria-label="形式で絞り込み">
+            <button type="button" class="chip" data-fmt="all" aria-pressed="true">すべて</button>
+            <button type="button" class="chip" data-fmt="TV" aria-pressed="false">TV</button>
+            <button type="button" class="chip" data-fmt="ONA" aria-pressed="false">配信</button>
+          </div>
+          <select id="sortSelect" aria-label="並び順">
+            <option value="popularity">人気順</option>
+            <option value="title">タイトル順</option>
+            <option value="start">開始日順</option>
+          </select>
+        </div>
+        <div id="catalogArea"></div>
+      </section>
+
+      <aside class="panel" id="rankingPanel" aria-label="ランキング">
+        <h2 id="panelTitle">ランキング</h2>
+        <p class="sub">最大10作品まで（10作品未満でもOK）。「同率」で同じ順位にできます。↑↓で並べ替え、各作品に一言コメントも付けられます。</p>
+        <div id="rankArea"></div>
+
+        <h3>圏外</h3>
+        <p class="sub">順位には入れないけど挙げておきたい作品（最大10作品）。</p>
+        <div id="outArea"></div>
+
+        <div class="share-box">
+          <button type="button" class="primary-btn" id="decideBtn">決定して表示</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ======== 閲覧モード ======== -->
+  <div id="viewView" hidden>
+    <div class="view-wrap">
+      <div class="season-head">
+        <h1 id="viewTitle">アニメランキングメーカー</h1>
+        <span class="season-months" id="viewMonths"></span>
+      </div>
+      <div id="viewArea"></div>
+      <div id="viewOutArea"></div>
+      <div class="share-box" id="viewShareBox" hidden>
+        <textarea id="viewShareText" rows="3" readonly aria-label="共有URL"></textarea>
+        <div class="share-btns">
+          <button type="button" id="viewCopyBtn">URLをコピー</button>
+          <a id="viewXBtn" href="#" target="_blank" rel="noopener">Xに投稿</a>
+        </div>
+        <p class="status" id="viewStatus" aria-live="polite"></p>
+      </div>
+      <div class="view-actions">
+        <button type="button" class="primary" id="makeOwnBtn">自分もランキングを作る</button>
+        <button type="button" id="editThisBtn">このランキングを編集して新しいリンクを作る</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    作品データ・カバー画像：<a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>（接続できない場合は <a href="https://bgm.tv" target="_blank" rel="noopener">Bangumi</a> のデータで表示。TVアニメ／ネット配信アニメ、分割クールは各クールに表示）。
+    一覧にない作品の追加、カバー画像の差し替え、翌クールの追加はチャットで頼めば反映できます。
+  </footer>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+  <span class="bb-count" id="bbCount">0 / 10 作品</span>
+  <button type="button" id="bbBtn">順位を確認・共有する</button>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+/* ================================================================
+   手動追加データ（チャットでの追加依頼はここに足す）
+   ----------------------------------------------------------------
+   ・取得漏れの作品: MANUAL_ANIME に1件追加する。
+     id は "m1","m2"… と連番。season は "2026-fall" 形式
+     (winter/spring/summer/fall)。format は "TV" か "ONA"(配信)。
+     cover は画像URLか assets/ 配下のパス。無ければ "" でよい
+     (タイトル表示のプレースホルダになる)。
+   ・カバー画像の差し替え: COVER_OVERRIDES に作品ID（AniList の
+     数字ID、または Bangumi の "b"+数字）をキーにして画像URLか
+     assets/ 配下のパスを書く。
+   ・翌クールの追加: MAX_SEASON を次のクールに進める。
+     (AniList 側に作品が登録されていれば自動で一覧に出る)
+   ================================================================ */
+var MANUAL_ANIME = [
+  // { id:"m1", season:"2026-fall", title:"作品名", format:"ONA", cover:"", start:"2026-10-01" }
+];
+var COVER_OVERRIDES = {
+  // 123456: "assets/example.jpg"
+};
+var MIN_SEASON = { year: 2000, season: "winter" };
+var MAX_SEASON = { year: 2027, season: "winter" };
+
+/* AniList・Bangumi のどちらにも接続できないとき用の内蔵データ
+   （今期・来期のみ。Bangumi から取得したスナップショット）。
+   形式: [id, タイトル, 形式, カバー画像URL, 開始日, 人気度] */
+var BAKED_DATE = "2026-12-22";
+var BAKED_SEASONS = {"2026-fall":[["b554779","生徒会にも穴はある！","TV","https://lain.bgm.tv/r/400/pic/cover/l/17/c7/554779_oPitO.jpg","2026-10-03",28010],["b622288","FX戦士くるみちゃん","TV","https://lain.bgm.tv/r/400/pic/cover/l/d3/99/622288_nmbC3.jpg","2026-10-01",21547],["b513878","Cyberpunk: Edgerunners 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/db/94/513878_5f77g.jpg","2026-10-20",16572],["b568244","薬屋のひとりごと 第3期","TV","https://lain.bgm.tv/r/400/pic/cover/l/55/e2/568244_e64dA.jpg","2026-10-02",9186],["b537738","とある暗部の少女共棲","TV","https://lain.bgm.tv/r/400/pic/cover/l/1c/9b/537738_6rr67.jpg","2026-10-09",8312],["b624085","凶乱令嬢ニア・リストン 病弱令嬢に転生した神殺しの武人の華麗なる無双録","TV","https://lain.bgm.tv/r/400/pic/cover/l/c6/8d/624085_5dXDL.jpg","2026-10-06",8292],["b630160","ダークサモナーとデキている","TV","https://lain.bgm.tv/r/400/pic/cover/l/9e/b5/630160_tL25y.jpg","2026-10-04",7793],["b625799","追放されたチート付与魔術師は気ままなセカンドライフを謳歌する。","TV","https://lain.bgm.tv/r/400/pic/cover/l/af/3a/625799_ycox6.jpg","2026-10-06",7570],["b661692","フールナイト","ONA","https://lain.bgm.tv/r/400/pic/cover/l/98/2b/661692_pb2g9.jpg","2026-11-26",6613],["b665390","氷の城壁 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/e4/41/665390_UCHPM.jpg","2026-10-01",5209],["b646154","世界最強の魔女、始めました","TV","https://lain.bgm.tv/r/400/pic/cover/l/89/fc/646154_uQi81.jpg","2026-10-07",4697],["b624923","どうも、好きな人に惚れ薬を依頼された魔女です。","TV","https://lain.bgm.tv/r/400/pic/cover/l/73/99/624923_4u99L.jpg","2026-10-05",4392],["b637802","らんま1/2 第3期","TV","https://lain.bgm.tv/r/400/pic/cover/l/7a/49/637802_YVTam.jpg","2026-10-03",4062],["b548156","アオのハコ Season 2","TV","https://lain.bgm.tv/r/400/pic/cover/l/f1/6c/548156_L3fC6.jpg","2026-10-04",4021],["b656083","人付き合いが苦手な未亡人の雪女さんと呪いの指輪","TV","https://lain.bgm.tv/r/400/pic/cover/l/af/7e/656083_B22Yt.jpg","2026-10-04",3729],["b616808","野生のラスボスが現れた！第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/f9/ae/616808_F80Sl.jpg","2026-10-03",3504],["b511936","ロメリア戦記","TV","https://lain.bgm.tv/r/400/pic/cover/l/dc/f7/511936_1tBtE.jpg","2026-10-05",3423],["b412008","転生したら剣でしたII","TV","https://lain.bgm.tv/r/400/pic/cover/l/ee/ed/412008_2PmNb.jpg","2026-10-07",3385],["b456078","マジカル★エクスプローラー","TV","https://lain.bgm.tv/r/400/pic/cover/l/f5/6b/456078_jtjPi.jpg","2026-10-03",3302],["b584847","千歳くんはラムネ瓶のなか 第2クール","TV","https://lain.bgm.tv/r/400/pic/cover/l/83/49/584847_5nM0F.jpg","2026-10-13",2796],["b536270","目覚めたら最強装備と宇宙船持ちだったので 、一戸建て目指して傭兵として自由に生きたい","TV","https://lain.bgm.tv/r/400/pic/cover/l/3e/fc/536270_51P45.jpg","2026-10-04",2642],["b567936","〈物語〉シリーズ オフ&モンスターシーズン：業物語 かれんオウガ","TV","https://lain.bgm.tv/r/400/pic/cover/l/2d/00/567936_vPsvZ.jpg","2026-12-31",2517],["b567896","ブラッククローバー 2nd Season","TV","https://lain.bgm.tv/r/400/pic/cover/l/be/e7/567896_QqwKj.jpg","2026-10-03",2510],["b393010","探偵はもう、死んでいる。 Season 2","TV","https://lain.bgm.tv/r/400/pic/cover/l/65/61/393010_EIOi9.jpg","2026-10-07",2383],["b486456","佐々木とピーちゃん 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/fc/aa/486456_XO5B0.jpg","2026-10-07",2369],["b647220","彼女の友達","TV","https://lain.bgm.tv/r/400/pic/cover/l/24/df/647220_cZZjY.jpg","2026-10-04",2290],["b634708","塩対応の佐藤さんが俺にだけ甘い","TV","https://lain.bgm.tv/r/400/pic/cover/l/39/84/634708_NnWAS.jpg","2026-10-06",2272],["b718694","スピリットサークル","TV","https://lain.bgm.tv/r/400/pic/cover/l/a6/a8/718694_o0TAd.jpg","2026-12-27",2206],["b418229","魔法少女育成計画 restart","TV","https://lain.bgm.tv/r/400/pic/cover/l/52/fe/418229_gcFij.jpg","2026-10-05",2150],["b555605","アオアシ Season 2","TV","https://lain.bgm.tv/r/400/pic/cover/l/67/5a/555605_cLCw5.jpg","2026-10-04",2147],["b657656","テムパル～アイテムの力～","TV","https://lain.bgm.tv/r/400/pic/cover/l/82/02/657656_z4b72.jpg","2026-10-02",2030],["b590553","てつりょー！meet with 鉄道むすめ","TV","https://lain.bgm.tv/r/400/pic/cover/l/b6/e8/590553_Xz5PO.jpg","2026-10-08",1971],["b621073","信者ゼロの女神サマと始める異世界攻略","TV","https://lain.bgm.tv/r/400/pic/cover/l/ec/f9/621073_oFcZ3.jpg","2026-10-11",1889],["b586255","#ゾンビさがしてます","TV","https://lain.bgm.tv/r/400/pic/cover/l/9e/00/586255_FcfsN.jpg","2026-10-03",1775],["b636023","TANK CHAIR-戦車椅子-","TV","https://lain.bgm.tv/r/400/pic/cover/l/94/c9/636023_iF8j7.jpg","2026-10-04",1698],["b606716","貸した魔力は【リボ払い】で強制徴収","TV","https://lain.bgm.tv/r/400/pic/cover/l/15/11/606716_Om183.jpg","2026-10-03",1685],["b636512","バーテックスフォース","TV","https://lain.bgm.tv/r/400/pic/cover/l/42/ae/636512_oOtDt.jpg","2026-10-03",1639],["b593863","罗小黑战记 学前篇","ONA","https://lain.bgm.tv/r/400/pic/cover/l/86/cd/593863_7u0XX.jpg","2026-10-30",1555],["b542007","転生した大聖女は、聖女であることをひた隠す","TV","https://lain.bgm.tv/r/400/pic/cover/l/61/81/542007_A8488.jpg","2026-10-03",1528],["b657778","獣王武神ダンデヴァイン","TV","https://lain.bgm.tv/r/400/pic/cover/l/3b/a5/657778_7HXP5.jpg","2026-10-07",1430],["b634587","転生ゴブリンだけど質問ある？","TV","https://lain.bgm.tv/r/400/pic/cover/l/05/25/634587_8k4k7.jpg","2026-10-05",1373],["b593565","超巡！超条先輩","TV","https://lain.bgm.tv/r/400/pic/cover/l/af/c1/593565_nno0j.jpg","2026-10-06",1363],["b623249","ドラゴンボール超 ビルス","TV","https://lain.bgm.tv/r/400/pic/cover/l/0f/0f/623249_zCdly.jpg","2026-10-11",1321],["b621108","ホタルの嫁入り","TV","https://lain.bgm.tv/r/400/pic/cover/l/5c/04/621108_guUyJ.jpg","2026-10-09",1296],["b654294","冰剣の魔術師が世界を統べるⅡ","TV","https://lain.bgm.tv/r/400/pic/cover/l/ec/2f/654294_ckrD9.jpg","2026-10-08",1223],["b612608","デモンズ・クレスト","ONA","https://lain.bgm.tv/r/400/pic/cover/l/2d/77/612608_imf4d.jpg","2026-11-06",1131],["b698032","マウスカーソルで 現実を操作できるようになったので、女の子をいっぱいクリックしまーす","TV","https://lain.bgm.tv/r/400/pic/cover/l/00/50/698032_1UUWe.jpg","2026-10-04",1039],["b664389","夜桜さんちの大作戦 第2期 第2クール","TV","https://lain.bgm.tv/r/400/pic/cover/l/95/5d/664389_zP36V.jpg","2026-10-11",897],["b505550","DARK MACHINE THE ANIMATION","TV","https://lain.bgm.tv/r/400/pic/cover/l/84/86/505550_OLQmz.jpg","2026-10-13",873],["b471844","帰還者の魔法は特別です 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/1d/7c/471844_5G6H8.jpg","2026-10-07",860],["b502123","魔法騎士レイアース","TV","https://lain.bgm.tv/r/400/pic/cover/l/e1/6f/502123_IiVB6.jpg","2026-10-07",763],["b634210","魔法の姉妹ルルットリリィ 第2クール","TV","https://lain.bgm.tv/r/400/pic/cover/l/44/ed/634210_O7aNK.jpg","2026-10-04",763],["b568525","朱色の仮面","TV","https://lain.bgm.tv/r/400/pic/cover/l/3a/11/568525_ovn2M.jpg","2026-10-10",689],["b596771","弱気MAX令嬢なのに、辣腕婚約者様の賭けに乗ってしまった","TV","https://lain.bgm.tv/r/400/pic/cover/l/39/bd/596771_y75Tw.jpg","2026-10-04",633],["b499474","東京リベンジャーズ 三天戦争編","TV","https://lain.bgm.tv/r/400/pic/cover/l/0f/d4/499474_bheyE.jpg","2026-10-02",625],["b613256","恐怖コレクター","TV","https://lain.bgm.tv/r/400/pic/cover/l/7b/a7/613256_fxVvG.jpg","2026-10-10",485],["b617273","ケロロ軍曹☆","TV","https://lain.bgm.tv/r/400/pic/cover/l/60/14/617273_dhFwZ.jpg","2026-10-03",483],["b551304","わたしの幸せな結婚 特別篇","TV","https://lain.bgm.tv/r/400/pic/cover/l/ac/40/551304_FbmZ9.jpg","2026-10-25",469],["b541538","幻想水滸伝","TV","https://lain.bgm.tv/r/400/pic/cover/l/ee/12/541538_LxzAg.jpg","2026-10-03",458],["b614640","PSYREN -サイレン-","TV","https://lain.bgm.tv/r/400/pic/cover/l/1b/1e/614640_ESMLl.jpg","2026-10-05",439],["b657084","マロニエ王国の七人の騎士","TV","https://lain.bgm.tv/r/400/pic/cover/l/ed/4a/657084_PZj4J.jpg","2026-10-03",432],["b605533","おじさんはカワイイものがお好き。","TV","https://lain.bgm.tv/r/400/pic/cover/l/d1/e7/605533_97NSn.jpg","2026-10-04",424],["b507820","大王饶命 第三季","ONA","https://lain.bgm.tv/r/400/pic/cover/l/32/ed/507820_nLOH8.jpg","2026-10-03",420],["b449346","大理寺日志 叁","ONA","https://lain.bgm.tv/r/400/pic/cover/l/fc/d2/449346_0ql6W.jpg","2026-10-15",408],["b507527","火旺","ONA","https://lain.bgm.tv/r/400/pic/cover/l/28/7b/507527_8m2wC.jpg","2026-12-05",350],["b589775","ホテル・インヒューマンズ 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/5d/8c/589775_QZq4Z.jpg","2026-10-04",310],["b617948","桃源暗鬼 ～日光・華厳の滝編～","TV","https://lain.bgm.tv/r/400/pic/cover/l/70/c2/617948_Mm3mn.jpg","2026-10-02",308],["b636058","彼方から","TV","https://lain.bgm.tv/r/400/pic/cover/l/58/0c/636058_bDwNj.jpg","2026-10-04",294],["b701782","Welsh & Shedar","TV","https://lain.bgm.tv/r/400/pic/cover/l/e8/30/701782_CGGYY.jpg","2026-10-02",270],["b516076","镇魂街 第五季","ONA","https://lain.bgm.tv/r/400/pic/cover/l/15/95/516076_X181q.jpg","2026-12-11",260],["b664395","ダイヤのA actⅡ Second Season 第2クール","TV","https://lain.bgm.tv/r/400/pic/cover/l/61/d5/664395_diPLi.jpg","2026-10-11",253],["b576968","斗破苍穹剧场版 双帝之战","ONA","https://lain.bgm.tv/r/400/pic/cover/l/db/6b/576968_s0ddA.jpg","2026-11-22",233],["b577237","仙逆剧场版 弑仙之战","ONA","https://lain.bgm.tv/r/400/pic/cover/l/33/a4/577237_F15fl.jpg","2026-10-01",227],["b707667","猫猫のひとりごと 第3期","ONA","https://lain.bgm.tv/r/400/pic/cover/l/44/89/707667_JL0l8.jpg","2026-10-05",194],["b559080","Dreamland","ONA","https://lain.bgm.tv/r/400/pic/cover/l/0b/dc/559080_4QJvx.jpg","2026-10-17",190],["b544378","Battle Spirits [Re] 絶界の空","TV","https://lain.bgm.tv/r/400/pic/cover/l/ec/af/544378_j3ouu.jpg","2026-10-06",188],["b712000","牧神记 伍","ONA","https://lain.bgm.tv/r/400/pic/cover/l/da/c8/712000_U6uYG.jpg","2026-10-18",181],["b702192","Get Jiro!","TV","https://lain.bgm.tv/r/400/pic/cover/l/27/2f/702192_BB616.jpg","2026-10-03",138],["b312309","雪中悍刀行","ONA","https://lain.bgm.tv/r/400/pic/cover/l/7c/dd/312309_mhS51.jpg","2026-12-17",124],["b461585","第一序列2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/a5/4a/461585_C8yxC.jpg","2026-12-17",117],["b573707","Helluva Boss Season 3","ONA","https://lain.bgm.tv/r/400/pic/cover/l/37/37/573707_EjKKu.jpg","2026-10-14",89],["b715907","罗德岛学院","ONA","https://lain.bgm.tv/r/400/pic/cover/l/b4/fc/715907_1Llil.jpg","2026-10-25",81],["b538631","Avatar: Seven Havens Season 1","ONA","https://lain.bgm.tv/r/400/pic/cover/l/17/cc/538631_ll0LH.jpg","2026-10-09",80],["b576733","武动乾坤 第七季","ONA","https://lain.bgm.tv/r/400/pic/cover/l/b8/bd/576733_Dgzds.jpg","2026-11-29",72],["b638081","タヌキとキツネ","TV","https://lain.bgm.tv/r/400/pic/cover/l/49/6a/638081_tc7A0.jpg","2026-10-04",70],["b700678","Haunted Hotel Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/cb/da/700678_4sTY4.jpg","2026-10-09",67],["b688797","僕らが選んだベストアドベンチャー","TV","https://lain.bgm.tv/r/400/pic/cover/l/14/2d/688797_z3waa.jpg","2026-10-04",51],["b563508","パンどろぼう","TV","https://lain.bgm.tv/r/400/pic/cover/l/56/5e/563508_t2XEq.jpg","2026-10-02",48],["b716967","凶乱令嬢 ニア・リストンミニ","ONA","https://lain.bgm.tv/r/400/pic/cover/l/43/67/716967_cp68P.jpg","2026-10-15",48],["b708612","ダークサモナーとデキている  ミニアニメ劇場","ONA","https://lain.bgm.tv/r/400/pic/cover/l/9c/1d/708612_jks1j.jpg","2026-10-04",45],["b632061","Duel Masters LOST ～断罪の少年～","ONA","https://lain.bgm.tv/r/400/pic/cover/l/93/3c/632061_9qy7P.jpg","2026-10-09",44],["b640765","カードファイト!! ヴァンガード Divinez 運命星戦編","TV","https://lain.bgm.tv/r/400/pic/cover/l/34/f8/640765_IRR1M.jpg","2026-11-07",36],["b562144","三体短篇集：平行之境","ONA","https://lain.bgm.tv/r/400/pic/cover/l/0e/a1/562144_67EI5.jpg","2026-12-23",31],["b390200","列女战纪：女娲石记","ONA","https://lain.bgm.tv/r/400/pic/cover/l/1c/b4/390200_Z9jPp.jpg","2026-10-05",30],["b637206","しろたん","TV","https://lain.bgm.tv/r/400/pic/cover/l/62/0c/637206_BoQXi.jpg","2026-10-03",28],["b491571","万相之王","ONA","https://lain.bgm.tv/r/400/pic/cover/l/57/96/491571_q66W2.jpg","2026-12-27",28],["b663447","Steps","ONA","https://lain.bgm.tv/r/400/pic/cover/l/c6/ac/663447_t4z7K.jpg","2026-11-20",25],["b524988","ディズニー ツイステッドワンダーランド ザ アニメーション ～エピソード オブ サバナクロー～","ONA","https://lain.bgm.tv/r/400/pic/cover/l/e5/ba/524988_9g34i.jpg","2026-12-23",25],["b713219","ミニアニメ「ホタルの嫁入り」ちょいたし","ONA","https://lain.bgm.tv/r/400/pic/cover/l/26/18/713219_TtQVj.jpg","2026-10-12",22],["b726875","大主宰 年番3","ONA","https://lain.bgm.tv/r/400/pic/cover/l/84/a8/726875_1441F.jpg","2026-12-25",22],["b738753","薬屋のひとりごと 偽りの妃と最後の舞台","TV","https://lain.bgm.tv/r/400/pic/cover/l/92/1b/738753_28s4J.jpg","2026-12-11",21],["b665014","Le Collège Noir Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/74/5e/665014_YbeJ2.jpg","2026-10-31",19],["b712500","万圣街 特别篇 古堡的秘密","ONA","https://lain.bgm.tv/r/400/pic/cover/l/bb/77/712500_Ene6m.jpg","2026-10-31",19],["b698981","Adventure Time: Side Quests Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/91/f3/698981_S7sct.jpg","2026-10-02",18],["b717907","プロジェクトセカイ カラフルステージ！ feat. 初音ミク 6周年アニバーサリーソング『エメラルド』2DMV","ONA","https://lain.bgm.tv/r/400/pic/cover/l/ac/b8/717907_zIFiJ.jpg","2026-10-31",18],["b449352","星门","ONA","https://lain.bgm.tv/r/400/pic/cover/l/5d/87/449352_nlD78.jpg","2026-12-31",17],["b688204","ゆうさんち！from 遊ハち","TV","https://lain.bgm.tv/r/400/pic/cover/l/0b/d4/688204_mSshl.jpg","2026-10-05",16],["b663442","Ray Gunn","ONA","https://lain.bgm.tv/r/400/pic/cover/l/b9/5c/663442_irPdf.jpg","2026-12-18",16],["b673860","凹凸世界·新生 第二篇章 重负赛场","ONA","","2026-12-25",16],["b708080","Family Guy: Happy Hell-O-Ween","ONA","https://lain.bgm.tv/r/400/pic/cover/l/42/85/708080_kx2E6.jpg","2026-10-05",15],["b736613","Digital Circus: SIDESHOW","ONA","https://lain.bgm.tv/r/400/pic/cover/l/1a/a4/736613_K030C.jpg","2026-12-11",15],["b635258","ポップパップポルターズ","TV","https://lain.bgm.tv/r/400/pic/cover/l/df/29/635258_JqFf3.jpg","2026-10-04",14],["b710874","宝可梦动画图鉴 第六季 云岫寻踪","ONA","https://lain.bgm.tv/r/400/pic/cover/l/75/89/710874_99X5Q.jpg","2026-10-12",14],["b696756","Bass X Machina","ONA","https://lain.bgm.tv/r/400/pic/cover/l/36/a6/696756_7mseS.jpg","2026-11-03",12],["b694622","ねずみくんのチョッキ 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/fe/1b/694622_NhQb3.jpg","2026-10-03",11],["b705980","熊出没之神奇宝物2","TV","https://lain.bgm.tv/r/400/pic/cover/l/83/75/705980_zVjkX.jpg","2026-10-01",11],["b576783","狂王2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/c8/1a/576783_a355J.jpg","2026-10-08",11],["b716617","メカザムライ","ONA","https://lain.bgm.tv/r/400/pic/cover/l/5c/d7/716617_sQEpb.jpg","2026-11-20",9],["b720123","えぶりでい高校","ONA","https://lain.bgm.tv/r/400/pic/cover/l/1b/d5/720123_OFi3B.jpg","2026-11-13",7],["b662683","傲风","ONA","https://lain.bgm.tv/r/400/pic/cover/l/c7/dc/662683_BZchh.jpg","2026-11-27",6],["b564202","闽都侠仙传之靖姑","ONA","https://lain.bgm.tv/r/400/pic/cover/l/e3/60/564202_X8Xrq.jpg","2026-12-30",6],["b723817","ted: the animated series","ONA","https://lain.bgm.tv/r/400/pic/cover/l/00/3a/739033_rnZrk.jpg","2026-12-17",6],["b700127","ちょこっとヤバシティ","ONA","https://lain.bgm.tv/r/400/pic/cover/l/e4/11/700127_gLl6x.jpg","2026-10-01",5],["b701310","The Sisters Grimm Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/e8/cc/701310_t4Gsn.jpg","2026-10-02",5],["b712926","都市古医仙2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/f5/be/712926_i4vqi.jpg","2026-10-14",5],["b716251","【活動記録】間章 Dream Interlude「陽ノ下に咲く蓮」（蓮ノ空女学院スクールアイドルクラブ）","ONA","https://lain.bgm.tv/r/400/pic/cover/l/39/20/716251_y0b05.jpg","2026-10-04",5],["b665756","Sonic the Hedgehog: Memories And Beyond","ONA","https://lain.bgm.tv/r/400/pic/cover/l/e9/e6/665756_8l10D.jpg","2026-11-12",5],["b654678","おしりたんてい 第11シリーズ","TV","https://lain.bgm.tv/r/400/pic/cover/l/8d/0c/654678_mR190.jpg","2026-10-03",4],["b704737","シルバニアファミリー フレアのカラフル・エブリデイ","TV","https://lain.bgm.tv/r/400/pic/cover/l/7d/06/704737_iWzS7.jpg","2026-10-01",4],["b498559","Electro Andes","ONA","","2026-10-05",4],["b715233","那年那兔那些事儿 长征篇","ONA","https://lain.bgm.tv/r/400/pic/cover/l/b1/5d/715233_E9Z2Z.jpg","2026-10-27",4],["b720724","Garfield","ONA","https://lain.bgm.tv/r/400/pic/cover/l/f3/3a/720724_Zn932.jpg","2026-12-11",4],["b723204","ワンダリングメイト","ONA","https://lain.bgm.tv/r/400/pic/cover/l/db/b4/723204_49242.jpg","2026-12-16",4],["b740578","Astartes II","ONA","https://lain.bgm.tv/r/400/pic/cover/l/8f/6e/740578_3E3V5.jpg","2026-12-18",4],["b701565","ふんばるず","TV","https://lain.bgm.tv/r/400/pic/cover/l/79/c2/701565_WkAaz.jpg","2026-10-03",3],["b701779","マゼンチュ","TV","https://lain.bgm.tv/r/400/pic/cover/l/78/a0/701779_0phov.jpg","2026-10-07",3],["b719109","《异环》特别剧情短片丨X+Y=10KB世界","ONA","https://lain.bgm.tv/r/400/pic/cover/l/5d/6a/719109_he4SJ.jpg","2026-11-06",3],["b456404","Dungeons & Kittens","TV","https://lain.bgm.tv/r/400/pic/cover/l/44/8b/456404_a4Acn.jpg","2026-12-01",3],["b702077","シンカリオン トレッズ","ONA","https://lain.bgm.tv/r/400/pic/cover/l/7e/87/702077_bSpc4.jpg","2026-12-11",3],["b646586","ぷにるんず ぷに４","TV","https://lain.bgm.tv/r/400/pic/cover/l/b7/a4/646586_DcbJB.jpg","2026-10-04",2],["b666478","ガールズ＆パンツァー もっとらぶらぶ作戦です！","TV","https://lain.bgm.tv/r/400/pic/cover/l/ba/62/666478_4f2uJ.jpg","",2],["b709326","Kiff: Scarm II: The Screamwriter","TV","https://lain.bgm.tv/r/400/pic/cover/l/94/b5/709326_Fsz6K.jpg","2026-10-06",2],["b709475","ゲルぴよ 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/6f/24/709475_zpW8A.jpg","2026-10-21",2],["b632817","肥志百科 第15季","ONA","https://lain.bgm.tv/r/400/pic/cover/l/3e/4b/632817_iiHlp.jpg","2026-10-04",2],["b716367","歯ならび～ズ","ONA","https://lain.bgm.tv/r/400/pic/cover/l/97/3a/716367_cx1FD.jpg","2026-10-26",2],["b735448","Love on a Plate","ONA","https://lain.bgm.tv/r/400/pic/cover/l/c2/e1/735448_7Zk9N.jpg","2026-11-18",2],["b713654","The Marsupilamis","TV","https://lain.bgm.tv/r/400/pic/cover/l/80/91/713654_mxUL7.jpg","2026-10-19",1],["b733809","Vikings Versus Cannibals","TV","","2026-10-31",1],["b704706","おはスタ第五学園","TV","https://lain.bgm.tv/r/400/pic/cover/l/f6/7b/704706_MpSp5.jpg","2026-11-24",1],["b718060","ショートアニメ『カリスマ』","TV","https://lain.bgm.tv/r/400/pic/cover/l/22/90/718060_9EF8E.jpg","2026-11-04",1],["b731087","小蝴蝶小披風","TV","https://lain.bgm.tv/r/400/pic/cover/l/c4/65/731087_zuG7M.jpg","2026-11-14",1],["b734539","SpongeBob SquarePants (Season 18)","TV","","2026-11-27",1],["b737882","Mickey’s Home Alone","TV","https://lain.bgm.tv/r/400/pic/cover/l/1f/26/737882_417b7.jpg","2026-11-26",1],["b662691","混在末日，独自成仙","ONA","https://lain.bgm.tv/r/400/pic/cover/l/20/c8/662691_aFr7O.jpg","2026-11-18",1],["b734247","Barbie in the Nutcracker（2026）","ONA","https://lain.bgm.tv/r/400/pic/cover/l/a1/ac/734247_5rmZ8.jpg","2026-11-01",1],["b736145","Living the Dream","ONA","https://lain.bgm.tv/r/400/pic/cover/l/d9/8d/736145_WLWOy.jpg","2026-12-18",1],["b737504","Hikari Journeys","ONA","https://lain.bgm.tv/r/400/pic/cover/l/b3/aa/737504_9AMDj.jpg","2026-12-03",1],["b739162","구미호뎐: 연의 시작","ONA","https://lain.bgm.tv/r/400/pic/cover/l/b8/15/739162_DdQW2.jpg","2026-12-28",1],["b735156","Pupstruction Season 3","TV","https://lain.bgm.tv/r/400/pic/cover/l/b1/6c/735156_4jyaY.jpg","2026-10-01",0],["b738805","Dasher","TV","https://lain.bgm.tv/r/400/pic/cover/l/77/50/738805_oU89Z.jpg","2026-11-17",0],["b738821","机神战队","TV","https://lain.bgm.tv/r/400/pic/cover/l/38/94/738821_PXb0V.jpg","2026-11-27",0],["b709316","A Proud Family Wizmas","ONA","https://lain.bgm.tv/r/400/pic/cover/l/57/29/709316_mUZBt.jpg","2026-11-14",0],["b718168","MrBeast Lab Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/c2/d5/718168_Ja3tt.jpg","2026-11-01",0],["b625235","赵琳的探险日记Ⅲ","TV","https://lain.bgm.tv/r/400/pic/cover/l/e8/ef/625235_M99RT.jpg","2026-12-25",0],["b709328","Kiff: The Oddest Sea","TV","https://lain.bgm.tv/r/400/pic/cover/l/e0/47/709328_lCoCz.jpg","2026-12-01",0],["b735153","Chibiverse: The Doof That Ruined Christmas","TV","","2026-12-24",0],["b713457","Lil Kev Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/c1/03/713457_P85Ly.jpg","2026-12-09",0],["b737316","Sing: Holiday Dance-Off","ONA","https://lain.bgm.tv/r/400/pic/cover/l/a3/dd/737316_8m9y3.jpg","2026-12-09",0]],"2027-winter":[["b548133","BanG Dream! MyGO!!!!! // Ave Mujica","TV","https://lain.bgm.tv/r/400/pic/cover/l/45/55/548133_XFdPC.jpg","2027-01-08",2771],["b514926","狼と香辛料 MERCHANT MEETS THE WISE WOLF 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/47/92/514926_nV5Dm.jpg","2027-01-13",1837],["b456077","世界最高の暗殺者、異世界貴族に転生する Season 2","TV","https://lain.bgm.tv/r/400/pic/cover/l/0a/9d/456077_0Fzcd.jpg","2027-01-13",1627],["b572435","ひらやすみ","TV","https://lain.bgm.tv/r/400/pic/cover/l/78/26/572435_yzWGP.jpg","2027-01-09",1248],["b548905","シャングリラ・フロンティア～クソゲーハンター、神ゲーに挑まんとす～ 3rd Season","TV","https://lain.bgm.tv/r/400/pic/cover/l/09/d6/548905_cAIiC.jpg","2027-01-10",1224],["b470667","THE ONE PIECE","ONA","https://lain.bgm.tv/r/400/pic/cover/l/77/40/470667_8gq0J.jpg","2027-02-04",1205],["b705345","ふつつかな悪女ではございますが ～雛宮蝶鼠とりかえ伝～ 第2クール","TV","https://lain.bgm.tv/r/400/pic/cover/l/79/ee/705345_9cxoW.jpg","2027-01-10",1197],["b538296","気になってる人が男じゃなかった","TV","https://lain.bgm.tv/r/400/pic/cover/l/5b/b1/538296_RO7Of.jpg","2027-01-08",972],["b633697","ブレス","TV","https://lain.bgm.tv/r/400/pic/cover/l/4c/f5/633697_Sxf4b.jpg","2027-01-08",847],["b619074","ヒストリエ","TV","https://lain.bgm.tv/r/400/pic/cover/l/e8/ac/619074_Hdp3l.jpg","2027-01-08",837],["b618527","ワンパンマン 第3期 第2クール","TV","https://lain.bgm.tv/r/400/pic/cover/l/a3/8b/618527_zZ6hN.jpg","2027-01-09",761],["b617493","地雷なんですか？地原さん","TV","https://lain.bgm.tv/r/400/pic/cover/l/c4/f4/617493_SA29V.jpg","2027-01-07",754],["b662388","あかね噺 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/a0/16/662388_F8Ke7.jpg","2027-01-09",615],["b664921","マリッジトキシン 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/0f/f1/664921_7W7P6.jpg","2027-01-05",595],["b478555","ゾンビのあふれた世界で俺だけが襲われない","TV","https://lain.bgm.tv/r/400/pic/cover/l/81/62/478555_Z0M0y.jpg","2027-01-01",584],["b496391","マッシュル-MASHLE- 三魔対争神覚者最終試験編","TV","https://lain.bgm.tv/r/400/pic/cover/l/01/04/496391_S6Pd6.jpg","2027-01-09",530],["b523074","異世界マンチキン ーHP1のままで最強最速ダンジョン攻略ー","TV","https://lain.bgm.tv/r/400/pic/cover/l/39/82/523074_wggj6.jpg","2027-01-07",526],["b609634","描くなるうえは","TV","https://lain.bgm.tv/r/400/pic/cover/l/de/a3/609634_k45S9.jpg","2027-01-08",521],["b665415","ムルシエラゴ","TV","https://lain.bgm.tv/r/400/pic/cover/l/aa/c3/665415_qBn11.jpg","2027-01-09",502],["b616760","SAKAMOTO DAYS 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/99/e4/616760_x9Xe3.jpg","2027-01-18",452],["b707262","SEKIRO: NO DEFEAT","TV","https://lain.bgm.tv/r/400/pic/cover/l/8f/22/707262_BFJZ6.jpg","",443],["b638773","ラブライブ！蓮ノ空女学院スクールアイドルクラブ","TV","https://lain.bgm.tv/r/400/pic/cover/l/2f/34/638773_4I364.jpg","2027-01-10",432],["b663533","鍋に弾丸を受けながら","TV","https://lain.bgm.tv/r/400/pic/cover/l/f2/d9/663533_mF392.jpg","2027-01-05",432],["b694505","赤ずきん、旅の途中で死体と出会う。","TV","https://lain.bgm.tv/r/400/pic/cover/l/0a/f5/694505_vEeF7.jpg","2027-01-11",417],["b642052","ペンと手錠と事実婚","TV","https://lain.bgm.tv/r/400/pic/cover/l/a1/87/642052_ckSTv.jpg","2027-01-09",384],["b668211","傷口と包帯","TV","https://lain.bgm.tv/r/400/pic/cover/l/5e/4c/668211_D5oww.jpg","2027-01-09",362],["b541410","ジャイアントお嬢様","TV","https://lain.bgm.tv/r/400/pic/cover/l/64/f6/541410_Lua9a.jpg","2027-01-11",349],["b537727","姫騎士様のヒモ","TV","https://lain.bgm.tv/r/400/pic/cover/l/d3/1c/537727_44Jew.jpg","2027-01-03",345],["b584910","風を継ぐもの","TV","https://lain.bgm.tv/r/400/pic/cover/l/2c/c7/584910_u1g1u.jpg","2027-01-10",340],["b638290","異世界でチート能力を手にした俺は、現実世界をも無双する～レベルアップは人生を変えた～ 2nd Season","TV","https://lain.bgm.tv/r/400/pic/cover/l/ac/eb/638290_9reL4.jpg","2027-01-12",315],["b663525","すだちの魔王城","TV","https://lain.bgm.tv/r/400/pic/cover/l/9f/d6/663525_8xI2E.jpg","2027-01-04",310],["b639020","ザ・ファブル 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/ca/6e/639020_3aZdJ.jpg","2027-01-09",303],["b703539","猫と竜 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/91/41/703539_ihA4h.jpg","2027-01-09",301],["b622045","同居している剣聖の女師匠が可愛すぎて毎日幸せです","TV","https://lain.bgm.tv/r/400/pic/cover/l/ae/de/622045_A7D16.jpg","2027-01-03",273],["b598013","一式さんは恋を知りたい。","TV","https://lain.bgm.tv/r/400/pic/cover/l/a3/f9/598013_5Yq45.jpg","2027-01-07",256],["b561171","ガチャを回して仲間を増やす 最強の美少女軍団を作り上げろ","TV","https://lain.bgm.tv/r/400/pic/cover/l/79/d2/561171_AWaJJ.jpg","2027-01-07",238],["b547036","黒岩メダカに私の可愛いが通じない Season2","TV","https://lain.bgm.tv/r/400/pic/cover/l/97/81/547036_BRemr.jpg","2027-01-05",234],["b658909","電撃デイジー","TV","https://lain.bgm.tv/r/400/pic/cover/l/8c/f7/658909_322Vb.jpg","2027-01-09",232],["b718899","はぐれアイドル地獄変","TV","https://lain.bgm.tv/r/400/pic/cover/l/a7/a6/718899_V7yAg.jpg","2027-01-03",215],["b625303","魔入りました！入間くん if Episode of 魔フィア","TV","https://lain.bgm.tv/r/400/pic/cover/l/12/cf/625303_N8fA6.jpg","2027-01-04",206],["b668372","虎鶫 -TSUGUMI PROJECT-","TV","https://lain.bgm.tv/r/400/pic/cover/l/79/49/668372_6K88Z.jpg","2027-01-07",196],["b589104","真･侍伝 YAIBA 第2期","TV","https://lain.bgm.tv/r/400/pic/cover/l/9d/03/589104_1mUUs.jpg","2027-01-09",191],["b590392","茉莉花官吏伝","TV","https://lain.bgm.tv/r/400/pic/cover/l/6d/d9/590392_4QbnQ.jpg","2027-01-05",184],["b579425","結界師の一輪華","TV","https://lain.bgm.tv/r/400/pic/cover/l/1b/83/579425_SEBA8.jpg","2027-01-06",173],["b545967","俺と悠兄！","TV","https://lain.bgm.tv/r/400/pic/cover/l/d9/68/545967_zjL99.jpg","2027-01-10",164],["b529682","アルカナディア","TV","https://lain.bgm.tv/r/400/pic/cover/l/9e/73/529682_6s3Sp.jpg","2027-01-09",163],["b576533","欠けた月のメルセデス","TV","https://lain.bgm.tv/r/400/pic/cover/l/e6/42/576533_w4M28.jpg","2027-01-10",155],["b700399","死して生きるSSS級ハンター","TV","https://lain.bgm.tv/r/400/pic/cover/l/84/bf/700399_018hu.jpg","2027-01-06",132],["b577227","诡秘之主 无面人篇","ONA","https://lain.bgm.tv/r/400/pic/cover/l/36/e7/577227_x6hUa.jpg","",130],["b609035","魔術を極めて旅に出た転生エルフ、持て余した寿命で生ける伝説となる","TV","https://lain.bgm.tv/r/400/pic/cover/l/a0/ce/609035_159As.jpg","2027-01-06",127],["b636493","雑用付与術師が自分の最強に気付くまで","TV","https://lain.bgm.tv/r/400/pic/cover/l/13/0d/636493_QP2M8.jpg","2027-01-04",111],["b619614","冒険者ライセンスを剥奪されたおっさんだけど、愛娘ができたのでのんびり人生を謳歌する","TV","https://lain.bgm.tv/r/400/pic/cover/l/c3/68/619614_2UjA1.jpg","2027-01-07",96],["b529756","ラーメン赤猫 其の二","TV","https://lain.bgm.tv/r/400/pic/cover/l/fc/bf/529756_V4nj8.jpg","2027-01-10",83],["b634466","ゲーム世界転生〈ダン活〉～ゲーマーは【ダンジョン就活のススメ】を〈はじめから〉プレイする～","TV","https://lain.bgm.tv/r/400/pic/cover/l/c2/18/634466_idp1y.jpg","2027-01-09",82],["b708167","メラ×デス 死神と僕の異常な恋","TV","https://lain.bgm.tv/r/400/pic/cover/l/2d/d7/708167_bjrtL.jpg","2027-01-05",80],["b611884","カリスマ","TV","https://lain.bgm.tv/r/400/pic/cover/l/46/c3/611884_23jU3.jpg","2027-01-07",79],["b635060","異世界転生騒動記","TV","https://lain.bgm.tv/r/400/pic/cover/l/84/8d/635060_p2aaL.jpg","2027-01-06",75],["b643349","アラフォー賢者の異世界生活日記","TV","https://lain.bgm.tv/r/400/pic/cover/l/9d/2e/643349_D66ul.jpg","2027-01-04",75],["b627283","おデブ悪女に転生したら、なぜかラスボス王子様に執着されています","TV","https://lain.bgm.tv/r/400/pic/cover/l/30/3e/627283_r38zB.jpg","2027-01-01",68],["b677162","真の聖女である私は追放されました。だからこの国はもう終わりです","TV","https://lain.bgm.tv/r/400/pic/cover/l/43/81/677162_Spt8b.jpg","2027-01-10",67],["b625669","悠久の愚者アズリーの、賢者のすゝめ","TV","https://lain.bgm.tv/r/400/pic/cover/l/bc/16/625669_j4pWT.jpg","2027-01-09",62],["b702455","新 美味しんぼ","TV","https://lain.bgm.tv/r/400/pic/cover/l/08/ac/702455_wCgw0.jpg","2027-01-04",57],["b469901","Blue Eye Samurai Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/bb/4e/469901_J28NG.jpg","2027-01-19",48],["b548866","Common Side Effects Season 2","TV","https://lain.bgm.tv/r/400/pic/cover/l/d8/b3/548866_73GFF.jpg","2027-01-24",44],["b453310","非人哉 第三季 Part.3","ONA","https://lain.bgm.tv/r/400/pic/cover/l/d6/35/453310_vFrp0.jpg","2027-01-12",43],["b611890","えぶりでいホスト Season2","TV","https://lain.bgm.tv/r/400/pic/cover/l/04/c6/611890_inn82.jpg","2027-01-13",38],["b699329","カラダにイイ男","TV","https://lain.bgm.tv/r/400/pic/cover/l/ca/8e/699329_987CZ.jpg","2027-01-03",26],["b663439","Invincible Season 5","ONA","","2027-02-17",24],["b595651","Your Friendly Neighborhood Spider-Man Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/00/38/595651_dPKD7.jpg","2027-01-13",21],["b475065","わんぱく！刀剣乱舞","TV","https://lain.bgm.tv/r/400/pic/cover/l/46/37/475065_LWI94.jpg","2027-01-06",17],["b607336","良药","ONA","https://lain.bgm.tv/r/400/pic/cover/l/5c/ba/607336_BZx0T.jpg","2027-01-14",13],["b712545","ちいかわ 第3期","TV","","",12],["b640766","カードファイト!! ヴァンガード ベールリフト","TV","https://lain.bgm.tv/r/400/pic/cover/l/1b/ca/640766_O7eQ7.jpg","2027-01-09",11],["b620916","こまどり モフモフパレード","TV","https://lain.bgm.tv/r/400/pic/cover/l/64/a2/620916_xtgq0.jpg","2027-01-10",9],["b624692","喜羊羊与灰太狼之风卷围城","TV","https://lain.bgm.tv/r/400/pic/cover/l/36/ff/624692_VU3UH.jpg","",6],["b699479","あたしンちNEXT 新エピソード","ONA","https://lain.bgm.tv/r/400/pic/cover/l/10/1e/699479_TTtTb.jpg","2027-01-01",5],["b738475","人匠","ONA","https://lain.bgm.tv/r/400/pic/cover/l/63/19/738475_6a9zt.jpg","2027-01-15",5],["b717373","青萍","ONA","https://lain.bgm.tv/r/400/pic/cover/l/af/46/717373_IWx8k.jpg","2027-02-14",5],["b738374","闇芝居 十八期","TV","https://lain.bgm.tv/r/400/pic/cover/l/48/0a/738374_1N8P9.jpg","2027-01-10",3],["b664276","じょせまる","TV","https://lain.bgm.tv/r/400/pic/cover/l/e0/b4/664276_5kvK7.jpg","2027-01-10",0],["b664283","モモモ！ニニモ","TV","https://lain.bgm.tv/r/400/pic/cover/l/be/ef/664283_rt44y.jpg","2027-01-10",0],["b735151","Kiff Season 3","TV","https://lain.bgm.tv/r/400/pic/cover/l/a4/33/735151_JCn9n.jpg","2027-01-20",0],["b735169","Dragon Striker Season 2","TV","","2027-01-28",0],["b740850","Chibiverse Season 5","TV","","2027-01-09",0],["b737915","Dad’s House","ONA","https://lain.bgm.tv/r/400/pic/cover/l/79/e0/737915_0FPTI.jpg","2027-01-08",0],["b739074","パックマン ふわふわふれんず","ONA","https://lain.bgm.tv/r/400/pic/cover/l/7e/fa/739074_94MJ6.jpg","",0],["b720725","The Mighty Nein Season 2","ONA","https://lain.bgm.tv/r/400/pic/cover/l/72/c6/720725_hSADZ.jpg","2027-03-24",0]]};
+
+var SEASONS = ["winter", "spring", "summer", "fall"];
+var SEASON_JA = { winter: "冬", spring: "春", summer: "夏", fall: "秋" };
+var SEASON_MONTHS = { winter: "1〜3月", spring: "4〜6月", summer: "7〜9月", fall: "10〜12月" };
+var FORMAT_JA = { TV: "TV", TV_SHORT: "TV（短編）", ONA: "配信" };
+var MAX_RANKED = 10, MAX_OUT = 10, MAX_COMMENT = 60;
+
+var state = {
+  mode: "edit",            // "edit" | "view"
+  justCreated: false,
+  year: 2026, season: "fall",
+  author: "",
+  ranked: [],              // [{id, tie, comment}]
+  out: [],                 // [{id, comment}]
+  catalog: [],             // 現在クールの作品
+  catalogState: "idle",    // idle|loading|ok|error
+  catalogError: "",
+  catalogSource: "",       // anilist|bangumi|baked
+  items: {},               // id -> 作品データ（キャッシュ）
+  seasonCache: {},         // "2026-fall" -> 作品配列
+  search: "", fmt: "all", sort: "popularity",
+  viewState: "idle", viewError: ""
+};
+var fetchSeq = 0;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function seasonKey(y, s){ return y + "-" + s; }
+function seasonLabel(y, s){ return y + "年" + SEASON_JA[s] + "アニメ"; }
+function seasonIndex(y, s){ return y * 4 + SEASONS.indexOf(s); }
+function clampSeason(y, s){
+  var i = seasonIndex(y, s);
+  if (i < seasonIndex(MIN_SEASON.year, MIN_SEASON.season)) return { year: MIN_SEASON.year, season: MIN_SEASON.season };
+  if (i > seasonIndex(MAX_SEASON.year, MAX_SEASON.season)) return { year: MAX_SEASON.year, season: MAX_SEASON.season };
+  return { year: y, season: s };
+}
+function currentSeason(){
+  var d = new Date(), m = d.getMonth() + 1;
+  var s = m <= 3 ? "winter" : m <= 6 ? "spring" : m <= 9 ? "summer" : "fall";
+  return clampSeason(d.getFullYear(), s);
+}
+function titleOf(item){
+  if (!item) return "（不明な作品）";
+  return item.title || item.romaji || "（タイトル不明）";
+}
+function startLabel(item){
+  if (!item || !item.start) return "";
+  var p = item.start.split("-");
+  if (p.length === 3) return p[0] + "/" + Number(p[1]) + "/" + Number(p[2]) + "〜";
+  return item.start;
+}
+
+/* ---------------- AniList 取得 ---------------- */
+var ANILIST_URL = "https://graphql.anilist.co";
+var MEDIA_FIELDS = "id title{native romaji english} format coverImage{large medium} startDate{year month day} season seasonYear siteUrl";
+var SEASON_QUERY = "query($page:Int,$season:MediaSeason,$year:Int){Page(page:$page,perPage:50){pageInfo{hasNextPage} media(type:ANIME,season:$season,seasonYear:$year,format_in:[TV,TV_SHORT,ONA],isAdult:false,sort:POPULARITY_DESC){" + MEDIA_FIELDS + "}}}";
+var IDS_QUERY = "query($ids:[Int]){Page(page:1,perPage:50){media(type:ANIME,id_in:$ids){" + MEDIA_FIELDS + "}}}";
+
+function normalizeMedia(m){
+  var cover = (m.coverImage && (m.coverImage.large || m.coverImage.medium)) || "";
+  if (COVER_OVERRIDES[m.id]) cover = COVER_OVERRIDES[m.id];
+  var start = "";
+  if (m.startDate && m.startDate.year){
+    start = m.startDate.year + "-" + String(m.startDate.month || 1).padStart(2, "0") + "-" + String(m.startDate.day || 1).padStart(2, "0");
+  }
+  return {
+    id: String(m.id),
+    title: (m.title && (m.title.native || m.title.romaji || m.title.english)) || "",
+    romaji: (m.title && m.title.romaji) || "",
+    english: (m.title && m.title.english) || "",
+    format: m.format || "TV",
+    cover: cover,
+    start: start,
+    season: m.season ? m.season.toLowerCase() : "",
+    seasonYear: m.seasonYear || null,
+    siteUrl: m.siteUrl || ""
+  };
+}
+function manualItemsFor(key){
+  return MANUAL_ANIME.filter(function(m){ return m.season === key; }).map(function(m){
+    return {
+      id: String(m.id), title: m.title, romaji: m.romaji || "", english: "",
+      format: m.format || "TV", cover: m.cover || "", start: m.start || "",
+      season: key.split("-")[1], seasonYear: Number(key.split("-")[0]), siteUrl: m.siteUrl || ""
+    };
+  });
+}
+function registerItems(list){
+  list.forEach(function(it){ state.items[it.id] = it; });
+}
+function fetchJson(url, options, timeoutMs){
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs || 15000) : null;
+  options = options || {};
+  if (ctrl) options.signal = ctrl.signal;
+  return fetch(url, options).then(function(res){
+    if (timer) clearTimeout(timer);
+    if (res.status === 429) throw new Error("アクセス制限にかかりました。少し時間をおいて再試行してください。");
+    if (!res.ok) throw new Error("データを取得できませんでした（HTTP " + res.status + "）。");
+    return res.json();
+  }).catch(function(e){
+    if (timer) clearTimeout(timer);
+    if (e && e.name === "AbortError") throw new Error("取得がタイムアウトしました。");
+    if (e instanceof TypeError) throw new Error("接続できませんでした。");
+    throw e;
+  });
+}
+function anilistFetch(query, variables){
+  // AniList は環境によって Cloudflare に弾かれて接続自体が失敗する
+  // ことがあるため、短めのタイムアウトで早めにフォールバックへ回す
+  return fetchJson(ANILIST_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ query: query, variables: variables })
+  }, 12000).then(function(json){
+    if (json.errors && json.errors.length) throw new Error("AniList からデータを取得できませんでした。");
+    return json.data;
+  });
+}
+
+/* ---------------- Bangumi 取得（AniList 接続失敗時の代替） ----------------
+   作品IDは AniList の数字IDと区別するため "b"+Bangumi ID にする。
+   GET のみ（プリフライトなし）で、CORS は全許可されている。 */
+var SEASON_MONTH_LIST = { winter: [1, 2, 3], spring: [4, 5, 6], summer: [7, 8, 9], fall: [10, 11, 12] };
+function normalizeBangumi(x, fmt){
+  var id = "b" + x.id;
+  var cover = (x.images && (x.images.common || x.images.large || x.images.medium)) || "";
+  if (COVER_OVERRIDES[id]) cover = COVER_OVERRIDES[id];
+  var col = x.collection || {};
+  var start = x.date || "";
+  var month = start ? Number(start.slice(5, 7)) : 0;
+  return {
+    id: id,
+    title: x.name || x.name_cn || "",
+    romaji: "",
+    english: x.name_cn || "",
+    format: fmt || (x.platform === "WEB" ? "ONA" : "TV"),
+    cover: cover,
+    start: start,
+    season: month ? SEASONS[Math.floor((month - 1) / 3)] : "",
+    seasonYear: start ? Number(start.slice(0, 4)) : null,
+    siteUrl: "https://bgm.tv/subject/" + x.id,
+    popularity: (col.doing || 0) + (col.wish || 0) + (col.collect || 0)
+  };
+}
+function bangumiSeasonPage(year, month, cat, fmt, offset, acc){
+  var url = "https://api.bgm.tv/v0/subjects?type=2&cat=" + cat +
+    "&year=" + year + "&month=" + month + "&limit=100&offset=" + offset;
+  return fetchJson(url, { headers: { "Accept": "application/json" } }, 20000).then(function(json){
+    var data = (json && json.data) || [];
+    data.forEach(function(x){ if (!x.nsfw) acc.push(normalizeBangumi(x, fmt)); });
+    if (offset + data.length < (json.total || 0) && data.length)
+      return bangumiSeasonPage(year, month, cat, fmt, offset + data.length, acc);
+    return acc;
+  });
+}
+function bangumiFetchSeason(year, season){
+  var jobs = [];
+  SEASON_MONTH_LIST[season].forEach(function(month){
+    jobs.push(bangumiSeasonPage(year, month, 1, "TV", 0, []));   // cat=1: TV
+    jobs.push(bangumiSeasonPage(year, month, 5, "ONA", 0, []));  // cat=5: WEB配信
+  });
+  return Promise.all(jobs).then(function(lists){
+    var seen = {}, merged = [];
+    lists.forEach(function(list){
+      list.forEach(function(it){
+        if (!seen[it.id]){ seen[it.id] = true; merged.push(it); }
+      });
+    });
+    merged.sort(function(a, b){ return b.popularity - a.popularity; });
+    return merged;
+  });
+}
+function bakedItemsFor(key){
+  var rows = BAKED_SEASONS[key];
+  if (!rows) return null;
+  return rows.map(function(r){
+    var month = r[4] ? Number(r[4].slice(5, 7)) : 0;
+    return {
+      id: r[0], title: r[1], romaji: "", english: "", format: r[2],
+      cover: COVER_OVERRIDES[r[0]] || r[3], start: r[4],
+      season: month ? SEASONS[Math.floor((month - 1) / 3)] : key.split("-")[1],
+      seasonYear: r[4] ? Number(r[4].slice(0, 4)) : Number(key.split("-")[0]),
+      siteUrl: "https://bgm.tv/subject/" + r[0].slice(1),
+      popularity: r[5] || 0
+    };
+  });
+}
+
+function loadSeason(){
+  var key = seasonKey(state.year, state.season);
+  var manual = manualItemsFor(key);
+  registerItems(manual);
+  if (state.seasonCache[key]){
+    state.catalog = state.seasonCache[key].list;
+    state.catalogSource = state.seasonCache[key].source;
+    state.catalogState = "ok";
+    renderEdit();
+    return;
+  }
+  var seq = ++fetchSeq;
+  var year = state.year, season = state.season;
+  state.catalogState = "loading";
+  state.catalog = manual.slice();
+  renderEdit();
+  function finish(list, source){
+    if (seq !== fetchSeq) return;
+    var seen = {};
+    var merged = [];
+    list.concat(manual).forEach(function(it){
+      if (!seen[it.id]){ seen[it.id] = true; merged.push(it); }
+    });
+    // 共有リンクから編集に入った場合など、選択済みだが一覧に無い同クール作品を補う
+    state.ranked.concat(state.out).forEach(function(sel){
+      var it = state.items[sel.id];
+      if (it && !seen[it.id] && it.season === season && it.seasonYear === year){
+        seen[it.id] = true; merged.push(it);
+      }
+    });
+    registerItems(merged);
+    if (source !== "baked") state.seasonCache[key] = { list: merged, source: source };
+    state.catalog = merged;
+    state.catalogState = "ok";
+    state.catalogSource = source;
+    renderEdit();
+  }
+  var collected = [];
+  function fetchPage(page){
+    return anilistFetch(SEASON_QUERY, {
+      page: page, season: season.toUpperCase(), year: year
+    }).then(function(data){
+      var pg = data && data.Page;
+      var media = (pg && pg.media) || [];
+      collected = collected.concat(media.map(normalizeMedia));
+      if (pg && pg.pageInfo && pg.pageInfo.hasNextPage && page < 8) return fetchPage(page + 1);
+      return collected;
+    });
+  }
+  fetchPage(1).then(function(list){
+    finish(list, "anilist");
+  }).catch(function(){
+    if (seq !== fetchSeq) return;
+    // AniList に接続できない環境向けに Bangumi へ切り替える
+    return bangumiFetchSeason(year, season).then(function(list){
+      if (!list.length) throw new Error("作品が見つかりませんでした。");
+      finish(list, "bangumi");
+    });
+  }).catch(function(){
+    if (seq !== fetchSeq) return;
+    var baked = bakedItemsFor(key);
+    if (baked && baked.length){ finish(baked, "baked"); return; }
+    state.catalogState = "error";
+    state.catalogError = "作品データに接続できませんでした。通信環境を確認して再試行してください。";
+    state.catalog = manual.slice();
+    renderEdit();
+  });
+}
+
+function loadViewItems(){
+  var ids = state.ranked.concat(state.out).map(function(s){ return s.id; });
+  var manualById = {};
+  MANUAL_ANIME.forEach(function(m){ manualById[String(m.id)] = m; });
+  var numeric = [], bangumiIds = [];
+  ids.forEach(function(id){
+    if (manualById[id]){
+      var m = manualById[id];
+      registerItems([{
+        id: id, title: m.title, romaji: m.romaji || "", english: "",
+        format: m.format || "TV", cover: m.cover || "", start: m.start || "",
+        season: (m.season || "").split("-")[1] || "", seasonYear: Number((m.season || "").split("-")[0]) || null,
+        siteUrl: m.siteUrl || ""
+      }]);
+    } else if (/^\d+$/.test(id) && !state.items[id]) {
+      numeric.push(Number(id));
+    } else if (/^b\d+$/.test(id) && !state.items[id]) {
+      bangumiIds.push(id);
+    }
+  });
+  if (!numeric.length && !bangumiIds.length){
+    state.viewState = "ok";
+    renderView();
+    return;
+  }
+  var seq = ++fetchSeq;
+  state.viewState = "loading";
+  renderView();
+  var jobs = [];
+  if (numeric.length){
+    jobs.push(anilistFetch(IDS_QUERY, { ids: numeric }).then(function(data){
+      var media = (data && data.Page && data.Page.media) || [];
+      registerItems(media.map(normalizeMedia));
+    }));
+  }
+  bangumiIds.forEach(function(id){
+    jobs.push(fetchJson("https://api.bgm.tv/v0/subjects/" + id.slice(1),
+      { headers: { "Accept": "application/json" } }, 20000).then(function(x){
+      if (x && x.id) registerItems([normalizeBangumi(x)]);
+    }));
+  });
+  Promise.all(jobs.map(function(j){ return j.catch(function(){ return null; }); })).then(function(){
+    if (seq !== fetchSeq) return;
+    // 取得できなかった作品は内蔵データから補う
+    var missing = ids.filter(function(id){ return !state.items[id]; });
+    if (missing.length){
+      Object.keys(BAKED_SEASONS).forEach(function(key){
+        bakedItemsFor(key).forEach(function(it){
+          if (missing.indexOf(it.id) >= 0) registerItems([it]);
+        });
+      });
+      missing = ids.filter(function(id){ return !state.items[id]; });
+    }
+    if (missing.length === ids.length){
+      state.viewState = "error";
+      state.viewError = "作品データに接続できませんでした。通信環境を確認して再試行してください。";
+    } else {
+      state.viewState = "ok";
+    }
+    renderView();
+  });
+}
+
+/* ---------------- 共有リンクの符号化 ----------------
+   ?v=1&s=2026-fall&n=Yu&r=123,=456,789&o=101&c=0.<base64url>&oc=0.<base64url>
+   r は1位から順の作品ID。先頭の "=" は「前の作品と同率」。
+   コメントは日本語でも長くなりすぎないよう base64url 化する。
+   公開共有リンクで実測したところ（2026-12-22）、末尾を「?v=1…」に
+   しても「#v=1…」にしても、ページを包む外側の画面からページ本体へ
+   その部分は渡らなかった。そのため読み取り側は、渡る可能性のある
+   経路をすべて試す（自分のクエリ／ハッシュ、参照元URL、postMessage、
+   貼り付けられた文字列）。どれも届かない環境では、開いた人がリンク
+   全体をページ上部の欄に貼る（貼るだけで開く）ことで復元できる。 */
+function b64urlEncode(str){
+  var bytes = new TextEncoder().encode(str);
+  var bin = "";
+  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(s){
+  try{
+    var b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }catch(e){ return ""; }
+}
+function commentsParam(list){
+  var parts = [];
+  list.forEach(function(sel, i){
+    if (sel.comment) parts.push(i + "." + b64urlEncode(sel.comment));
+  });
+  return parts.join(",");
+}
+function buildShareSuffix(){
+  if (!state.ranked.length) return "";
+  var parts = ["v=1", "s=" + seasonKey(state.year, state.season)];
+  if (state.author) parts.push("n=" + encodeURIComponent(state.author));
+  parts.push("r=" + state.ranked.map(function(sel){
+    return (sel.tie ? "=" : "") + sel.id;
+  }).join(","));
+  if (state.out.length) parts.push("o=" + state.out.map(function(s){ return s.id; }).join(","));
+  var c = commentsParam(state.ranked);
+  if (c) parts.push("c=" + c);
+  var oc = commentsParam(state.out);
+  if (oc) parts.push("oc=" + oc);
+  return "?" + parts.join("&");
+}
+var SHARE_BASE_URL = "https://oimiterundaro.github.io/anime-ranking/";
+function buildShareUrl(){
+  var suffix = buildShareSuffix();
+  return suffix ? SHARE_BASE_URL + suffix : "";
+}
+function parseShare(input){
+  if (!input) return null;
+  var text = String(input).replace(/&amp;/g, "&").trim();
+  // 全文リンク・末尾だけ・投稿文に混ざった文字列のどれでも、
+  // 「v=1」から始まる部分を取り出して読む
+  var at = text.indexOf("v=1");
+  if (at < 0 && text.indexOf("%") >= 0){
+    try{
+      var decoded = decodeURIComponent(text);
+      if (decoded.indexOf("v=1") >= 0) text = decoded;
+    }catch(e){}
+    at = text.indexOf("v=1");
+  }
+  if (at >= 0) text = text.slice(at);
+  text = text.split(/[\s"'<>]/)[0].replace(/[、。）」』]+$/, "");
+  var raw = {};
+  text.split("&").forEach(function(pair){
+    var i = pair.indexOf("=");
+    if (i > 0){
+      var val = pair.slice(i + 1);
+      // クエリとして運ばれる途中で "," や "=" が %2C / %3D に
+      // 変換されていることがあるため、値ごとに1回だけ戻す
+      try{ val = decodeURIComponent(val.replace(/\+/g, " ")); }catch(e){}
+      raw[pair.slice(0, i)] = val;
+    }
+  });
+  if (!raw.s || !raw.r) return null;
+  var sm = /^(\d{4})-(winter|spring|summer|fall)$/.exec(raw.s);
+  if (!sm) return null;
+  var clamped = clampSeason(Number(sm[1]), sm[2]);
+  function parseList(str, withTie){
+    var seen = {}, out = [];
+    (str || "").split(",").forEach(function(tok){
+      var tie = false;
+      if (withTie && tok.charAt(0) === "="){ tie = true; tok = tok.slice(1); }
+      if (!/^(\d+|m\d+|b\d+)$/.test(tok) || seen[tok]) return;
+      seen[tok] = true;
+      out.push({ id: tok, tie: tie && out.length > 0, comment: "" });
+    });
+    return out;
+  }
+  var ranked = parseList(raw.r, true).slice(0, MAX_RANKED);
+  if (!ranked.length) return null;
+  var rankedIds = {};
+  ranked.forEach(function(s){ rankedIds[s.id] = true; });
+  var out = parseList(raw.o, false)
+    .filter(function(s){ return !rankedIds[s.id]; })
+    .slice(0, MAX_OUT)
+    .map(function(s){ return { id: s.id, comment: "" }; });
+  function applyComments(list, str){
+    (str || "").split(",").forEach(function(part){
+      var i = part.indexOf(".");
+      if (i < 0) return;
+      var idx = Number(part.slice(0, i));
+      if (list[idx]) list[idx].comment = b64urlDecode(part.slice(i + 1)).slice(0, MAX_COMMENT);
+    });
+  }
+  applyComments(ranked, raw.c);
+  applyComments(out, raw.oc);
+  var author = raw.n ? raw.n.slice(0, 24) : "";
+  return { year: clamped.year, season: clamped.season, author: author, ranked: ranked, out: out };
+}
+function ranksOf(list){
+  var ranks = [];
+  list.forEach(function(sel, i){
+    ranks.push(sel.tie && i > 0 ? ranks[i - 1] : i + 1);
+  });
+  return ranks;
+}
+
+/* ---------------- 表示部品 ---------------- */
+function coverHtml(item, cls, fallbackCls){
+  var t = titleOf(item);
+  if (item && item.cover){
+    return '<img class="' + cls + '" src="' + esc(item.cover) + '" alt="' + esc(t) + 'のカバー画像" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />' +
+      (fallbackCls ? '<span class="' + fallbackCls + '" aria-hidden="true">' + esc(t.slice(0, 2)) + "</span>" : "");
+  }
+  return fallbackCls ? '<span class="' + fallbackCls + '" aria-hidden="true">' + esc(t.slice(0, 2)) + "</span>" : "";
+}
+function rankingSubtitle(){
+  var label = seasonLabel(state.year, state.season);
+  var top = state.ranked.length ? " TOP" + state.ranked.length : "";
+  return (state.author ? state.author + "の" : "") + label + top +
+    "（" + SEASON_MONTHS[state.season] + "）";
+}
+function xText(){
+  var ranks = ranksOf(state.ranked);
+  var lines = [
+    "神アニメだと思う" + seasonLabel(state.year, state.season) + "ランキング！"
+  ];
+  [3, 2].forEach(function(rank){
+    var titles = [];
+    state.ranked.forEach(function(sel, i){
+      if (ranks[i] === rank) titles.push(titleOf(state.items[sel.id]));
+    });
+    if (titles.length) lines.push(rank + "位は" + titles.join("、"));
+  });
+  if (state.ranked.length) lines.push("1位は…！？");
+  var url = buildShareUrl();
+  if (url) lines.push(url);
+  return lines.join("\n");
+}
+function setStatus(msg, warn, view){
+  var el = $(view ? "viewStatus" : "status");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.className = "status" + (warn ? " warn" : "");
+}
+function copyText(text, view){
+  function done(){ setStatus("URLをコピーしました。", false, view); }
+  function fallback(){
+    var ta = $("viewShareText");
+    var orig = ta.value;
+    ta.value = text;
+    ta.focus(); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand("copy"); }catch(e){}
+    if (ok){ ta.value = orig; done(); }
+    else setStatus("選択しました。そのままコピーしてください。", false, view);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else fallback();
+}
+
+/* ---------------- 編集モード描画 ---------------- */
+function syncControls(){
+  $("yearSelect").value = String(state.year);
+  $("seasonSelect").value = state.season;
+  $("authorInput").value = state.author;
+  var idx = seasonIndex(state.year, state.season);
+  $("prevSeason").disabled = idx <= seasonIndex(MIN_SEASON.year, MIN_SEASON.season);
+  $("nextSeason").disabled = idx >= seasonIndex(MAX_SEASON.year, MAX_SEASON.season);
+}
+function selectionOf(id){
+  var ranks = ranksOf(state.ranked);
+  for (var i = 0; i < state.ranked.length; i++)
+    if (state.ranked[i].id === id) return { kind: "ranked", index: i, rank: ranks[i] };
+  for (var j = 0; j < state.out.length; j++)
+    if (state.out[j].id === id) return { kind: "out", index: j };
+  return null;
+}
+function visibleCatalog(){
+  var q = state.search.trim().toLowerCase();
+  var list = state.catalog.filter(function(it){
+    if (state.fmt === "TV" && it.format !== "TV" && it.format !== "TV_SHORT") return false;
+    if (state.fmt === "ONA" && it.format !== "ONA") return false;
+    if (q){
+      var hay = (it.title + " " + it.romaji + " " + it.english).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  if (state.sort === "title") list = list.slice().sort(function(a, b){ return titleOf(a).localeCompare(titleOf(b), "ja"); });
+  if (state.sort === "start") list = list.slice().sort(function(a, b){ return (a.start || "9999") < (b.start || "9999") ? -1 : 1; });
+  return list;
+}
+function renderCatalog(){
+  var area = $("catalogArea");
+  $("catalogTitle").textContent = seasonLabel(state.year, state.season) + "の作品";
+  if (state.catalogState === "loading"){
+    $("catalogCount").textContent = "取得中…";
+    area.innerHTML = '<div class="empty-box">' + esc(seasonLabel(state.year, state.season)) + 'の作品を取得しています…</div>';
+    return;
+  }
+  if (state.catalogState === "error" && !state.catalog.length){
+    $("catalogCount").textContent = "";
+    area.innerHTML = '<div class="empty-box">' + esc(state.catalogError) +
+      '<br><button type="button" id="retryBtn">再試行する</button></div>';
+    $("retryBtn").addEventListener("click", loadSeason);
+    return;
+  }
+  var list = visibleCatalog();
+  $("catalogCount").textContent = "全" + state.catalog.length + "作品" +
+    (list.length !== state.catalog.length ? "（表示中 " + list.length + "作品）" : "") +
+    (state.catalogState === "error" ? " ※取得失敗のため手動追加分のみ表示"
+      : state.catalogSource === "bangumi" ? " ※AniListに接続できないためBangumiのデータで表示中"
+      : state.catalogSource === "baked" ? " ※接続できないため内蔵データ（" + BAKED_DATE + "時点）で表示中"
+      : "");
+  if (!list.length){
+    area.innerHTML = '<div class="empty-box">条件に合う作品がありません。' +
+      (state.catalog.length ? "絞り込みを変えてみてください。" : "このクールの作品はまだ登録されていないようです。") + "</div>";
+    return;
+  }
+  area.innerHTML = '<div class="grid">' + list.map(function(it){
+    var sel = selectionOf(it.id);
+    var badge = sel
+      ? '<span class="rank-badge' + (sel.kind === "out" ? " out" : "") + '">' + (sel.kind === "out" ? "圏外" : sel.rank + "位") + "</span>"
+      : "";
+    var title = esc(titleOf(it));
+    var titleHtml = it.siteUrl
+      ? '<a href="' + esc(it.siteUrl) + '" target="_blank" rel="noopener">' + title + "</a>" : title;
+    var actions;
+    if (sel){
+      actions = '<button type="button" class="remove" data-act="remove" data-id="' + esc(it.id) + '">' +
+        (sel.kind === "out" ? "圏外から外す" : sel.rank + "位から外す") + "</button>";
+    } else {
+      actions =
+        '<button type="button" class="add-rank" data-act="add-rank" data-id="' + esc(it.id) + '"' +
+          (state.ranked.length >= MAX_RANKED ? " disabled" : "") + ">順位へ</button>" +
+        '<button type="button" data-act="add-out" data-id="' + esc(it.id) + '"' +
+          (state.out.length >= MAX_OUT ? " disabled" : "") + ">圏外へ</button>";
+    }
+    return '<article class="card' + (sel ? " selected" : "") + '">' +
+      '<div class="cover">' + badge +
+        '<span class="fallback" aria-hidden="true">' + esc(titleOf(it)) + "</span>" +
+        (it.cover ? '<img src="' + esc(it.cover) + '" alt="' + title + 'のカバー画像" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />' : "") +
+      "</div>" +
+      '<div class="card-body">' +
+        '<div class="card-title">' + titleHtml + "</div>" +
+        '<div class="card-meta"><span class="fmt">' + esc(FORMAT_JA[it.format] || it.format) + "</span>" +
+          (startLabel(it) ? "<span>" + esc(startLabel(it)) + "</span>" : "") + "</div>" +
+        '<div class="card-actions">' + actions + "</div>" +
+      "</div></article>";
+  }).join("") + "</div>";
+  area.querySelectorAll("button[data-act]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.getAttribute("data-id"), act = btn.getAttribute("data-act");
+      if (act === "add-rank") addSelection("ranked", id);
+      else if (act === "add-out") addSelection("out", id);
+      else removeSelection(id);
+    });
+  });
+}
+function rankRowHtml(sel, i, kind, ranks){
+  var it = state.items[sel.id];
+  var isRanked = kind === "ranked";
+  var rank = isRanked ? ranks[i] : null;
+  var numHtml = isRanked
+    ? '<div class="rank-num">' + rank + "<small>位" + (sel.tie ? "・同率" : "") + "</small></div>"
+    : '<div class="rank-num">−<small>圏外</small></div>';
+  var cover = it && it.cover
+    ? '<img class="thumb" src="' + esc(it.cover) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;thumb-fallback&quot; aria-hidden=&quot;true&quot;>' + esc(titleOf(it).slice(0, 1)) + '</span>\'" />'
+    : '<span class="thumb-fallback" aria-hidden="true">' + esc(titleOf(it).slice(0, 1)) + "</span>";
+  var list = isRanked ? state.ranked : state.out;
+  return '<li class="rank-row' + (isRanked && rank <= 3 ? " r" + rank : "") + '" draggable="true" data-kind="' + kind + '" data-index="' + i + '">' +
+    '<div class="rank-row-top">' + numHtml + cover +
+      '<div class="rank-title">' + esc(titleOf(it)) + "</div>" +
+    "</div>" +
+    '<div class="row-btns">' +
+      '<button type="button" data-move="-1" data-kind="' + kind + '" data-index="' + i + '" ' + (i === 0 ? "disabled" : "") + ' aria-label="上へ">↑</button>' +
+      '<button type="button" data-move="1" data-kind="' + kind + '" data-index="' + i + '" ' + (i === list.length - 1 ? "disabled" : "") + ' aria-label="下へ">↓</button>' +
+      (isRanked && i > 0
+        ? '<button type="button" class="tie-btn" data-tie="' + i + '" aria-pressed="' + (sel.tie ? "true" : "false") + '">同率</button>'
+        : "") +
+      '<button type="button" class="del" data-del="' + kind + '" data-index="' + i + '" aria-label="外す">✕</button>' +
+    "</div>" +
+    '<input type="text" class="comment-input" data-comment="' + kind + '" data-index="' + i + '" maxlength="' + MAX_COMMENT +
+      '" placeholder="一言コメント（任意・' + MAX_COMMENT + '文字まで）" value="' + esc(sel.comment) + '" aria-label="' + esc(titleOf(it)) + 'へのコメント" />' +
+  "</li>";
+}
+function renderPanel(){
+  $("panelTitle").textContent = "ランキング（" + state.ranked.length + " / " + MAX_RANKED + "作品）";
+  var ranks = ranksOf(state.ranked);
+  $("rankArea").innerHTML = state.ranked.length
+    ? '<ol class="rank-list">' + state.ranked.map(function(sel, i){ return rankRowHtml(sel, i, "ranked", ranks); }).join("") + "</ol>"
+    : '<div class="panel-empty">まだ選ばれていません。<br>作品一覧の「順位へ」から追加してください。</div>';
+  $("outArea").innerHTML = state.out.length
+    ? '<ol class="rank-list">' + state.out.map(function(sel, i){ return rankRowHtml(sel, i, "out", null); }).join("") + "</ol>"
+    : '<div class="panel-empty">圏外の作品はありません。</div>';
+  $("bbCount").textContent = state.ranked.length + " / " + MAX_RANKED + " 作品";
+  bindPanelEvents();
+  updateDecideState();
+}
+function bindPanelEvents(){
+  var panel = $("rankingPanel");
+  panel.querySelectorAll("button[data-move]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      moveSelection(btn.getAttribute("data-kind"), Number(btn.getAttribute("data-index")), Number(btn.getAttribute("data-move")));
+    });
+  });
+  panel.querySelectorAll("button[data-tie]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var i = Number(btn.getAttribute("data-tie"));
+      state.ranked[i].tie = !state.ranked[i].tie;
+      renderEdit(false);
+    });
+  });
+  panel.querySelectorAll("button[data-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var kind = btn.getAttribute("data-del"), i = Number(btn.getAttribute("data-index"));
+      removeSelection((kind === "ranked" ? state.ranked : state.out)[i].id);
+    });
+  });
+  panel.querySelectorAll("input[data-comment]").forEach(function(input){
+    input.addEventListener("input", function(){
+      var kind = input.getAttribute("data-comment"), i = Number(input.getAttribute("data-index"));
+      (kind === "ranked" ? state.ranked : state.out)[i].comment = input.value;
+      updateDecideState();
+    });
+  });
+  // ドラッグ＆ドロップ並べ替え（マウス向け。タッチは↑↓ボタンで）
+  var dragInfo = null;
+  panel.querySelectorAll(".rank-row").forEach(function(row){
+    row.addEventListener("dragstart", function(e){
+      dragInfo = { kind: row.getAttribute("data-kind"), index: Number(row.getAttribute("data-index")) };
+      row.classList.add("dragging");
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+    });
+    row.addEventListener("dragend", function(){ row.classList.remove("dragging"); dragInfo = null; });
+    row.addEventListener("dragover", function(e){
+      if (dragInfo && dragInfo.kind === row.getAttribute("data-kind")) e.preventDefault();
+    });
+    row.addEventListener("drop", function(e){
+      e.preventDefault();
+      if (!dragInfo || dragInfo.kind !== row.getAttribute("data-kind")) return;
+      var list = dragInfo.kind === "ranked" ? state.ranked : state.out;
+      var to = Number(row.getAttribute("data-index"));
+      var moved = list.splice(dragInfo.index, 1)[0];
+      list.splice(to, 0, moved);
+      normalizeTies();
+      dragInfo = null;
+      renderEdit(false);
+    });
+  });
+}
+function updateDecideState(){
+  $("decideBtn").disabled = !state.ranked.length;
+}
+function renderEdit(rerenderCatalog){
+  $("seasonMonths").textContent = seasonLabel(state.year, state.season) + "（" + SEASON_MONTHS[state.season] + "）";
+  syncControls();
+  if (rerenderCatalog !== false) renderCatalog();
+  else renderCatalogSelectionOnly();
+  renderPanel();
+}
+// コメント入力中に一覧まで再描画するとフォーカスが飛ぶため、
+// 順位バッジだけ更新したい場面でも安全側に倒して一覧を描き直す
+// （コメント入力は renderEdit を呼ばないので問題ない）
+function renderCatalogSelectionOnly(){ renderCatalog(); }
+
+/* ---------------- 選択操作 ---------------- */
+function normalizeTies(){
+  state.ranked.forEach(function(sel, i){ if (i === 0) sel.tie = false; });
+}
+function addSelection(kind, id){
+  if (selectionOf(id)) return;
+  if (kind === "ranked"){
+    if (state.ranked.length >= MAX_RANKED){ setStatus("ランキングは最大" + MAX_RANKED + "作品までです。", true); return; }
+    state.ranked.push({ id: id, tie: false, comment: "" });
+  } else {
+    if (state.out.length >= MAX_OUT){ setStatus("圏外は最大" + MAX_OUT + "作品までです。", true); return; }
+    state.out.push({ id: id, comment: "" });
+  }
+  setStatus("");
+  renderEdit();
+}
+function removeSelection(id){
+  state.ranked = state.ranked.filter(function(s){ return s.id !== id; });
+  state.out = state.out.filter(function(s){ return s.id !== id; });
+  normalizeTies();
+  renderEdit();
+}
+function moveSelection(kind, index, delta){
+  var list = kind === "ranked" ? state.ranked : state.out;
+  var to = index + delta;
+  if (to < 0 || to >= list.length) return;
+  var tmp = list[index]; list[index] = list[to]; list[to] = tmp;
+  normalizeTies();
+  renderEdit();
+}
+
+/* ---------------- 閲覧モード描画 ---------------- */
+function viewRowHtml(sel, rank, isOut){
+  var it = state.items[sel.id];
+  var t = titleOf(it);
+  var titleHtml = it && it.siteUrl
+    ? '<a href="' + esc(it.siteUrl) + '" target="_blank" rel="noopener">' + esc(t) + "</a>" : esc(t);
+  var cover = it && it.cover
+    ? '<img class="view-cover" src="' + esc(it.cover) + '" alt="' + esc(t) + 'のカバー画像" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;view-cover-fallback&quot; aria-hidden=&quot;true&quot;>' + esc(t.slice(0, 6)) + '</span>\'" />'
+    : '<span class="view-cover-fallback" aria-hidden="true">' + esc(t.slice(0, 6)) + "</span>";
+  var meta = it ? [FORMAT_JA[it.format] || it.format, startLabel(it)].filter(Boolean).join(" ・ ") : "作品ID: " + sel.id;
+  return '<li class="view-row' + (!isOut && rank <= 3 ? " r" + rank : "") + '">' +
+    '<div class="view-rank">' + (isOut ? "−" : rank) + "<small>" + (isOut ? "圏外" : "位" + (sel.tie ? "・同率" : "")) + "</small></div>" +
+    cover +
+    '<div class="view-main"><div class="view-title">' + titleHtml + "</div>" +
+    '<div class="view-meta">' + esc(meta) + "</div>" +
+    (sel.comment ? '<div><span class="view-comment">' + esc(sel.comment) + "</span></div>" : "") +
+    "</div></li>";
+}
+function renderView(){
+  $("viewMonths").textContent = rankingSubtitle();
+  var area = $("viewArea"), outArea = $("viewOutArea");
+  if (state.viewState === "loading"){
+    area.innerHTML = '<div class="empty-box">作品データを取得しています…</div>';
+    outArea.innerHTML = "";
+  } else {
+    var ranks = ranksOf(state.ranked);
+    area.innerHTML =
+      (state.viewState === "error"
+        ? '<div class="empty-box" style="margin-bottom:12px">' + esc(state.viewError) +
+          '<br><button type="button" id="viewRetryBtn">再試行する</button></div>'
+        : "") +
+      '<ol class="view-list">' + state.ranked.map(function(sel, i){ return viewRowHtml(sel, ranks[i], false); }).join("") + "</ol>";
+    var retry = $("viewRetryBtn");
+    if (retry) retry.addEventListener("click", loadViewItems);
+    outArea.innerHTML = state.out.length
+      ? '<h2 class="out-title">圏外</h2><ol class="view-list">' +
+        state.out.map(function(sel){ return viewRowHtml(sel, null, true); }).join("") + "</ol>"
+      : "";
+  }
+  var box = $("viewShareBox");
+  box.hidden = false;
+  $("viewShareText").value = buildShareUrl();
+  $("viewXBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(xText());
+}
+function showMode(mode){
+  state.mode = mode;
+  $("editView").hidden = mode !== "edit";
+  $("viewView").hidden = mode !== "view";
+  $("bottomBar").style.display = mode === "edit" ? "" : "none";
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- クール変更 ---------------- */
+function confirmModal(message, okLabel){
+  return new Promise(function(resolve){
+    var root = $("modalRoot");
+    root.innerHTML = '<div class="modal-back"><div class="modal" role="dialog" aria-modal="true">' +
+      "<p>" + esc(message) + '</p><div class="modal-btns">' +
+      '<button type="button" id="modalCancel">キャンセル</button>' +
+      '<button type="button" class="primary" id="modalOk">' + esc(okLabel) + "</button>" +
+      "</div></div></div>";
+    function close(v){ root.innerHTML = ""; resolve(v); }
+    $("modalCancel").addEventListener("click", function(){ close(false); });
+    $("modalOk").addEventListener("click", function(){ close(true); });
+    root.querySelector(".modal-back").addEventListener("click", function(e){
+      if (e.target === e.currentTarget) close(false);
+    });
+    $("modalOk").focus();
+  });
+}
+function changeSeason(year, season){
+  var c = clampSeason(year, season);
+  if (c.year === state.year && c.season === state.season){ syncControls(); return; }
+  var apply = function(){
+    state.year = c.year; state.season = c.season;
+    state.ranked = []; state.out = [];
+    state.search = ""; $("searchInput").value = "";
+    setStatus("");
+    loadSeason();
+  };
+  if (state.ranked.length || state.out.length){
+    confirmModal("クールを変更すると、いま選んでいる作品はリセットされます。変更しますか？", "変更する")
+      .then(function(ok){ if (ok) apply(); else syncControls(); });
+  } else apply();
+}
+
+/* ---------------- 初期化 ---------------- */
+function initControls(){
+  var yearSelect = $("yearSelect");
+  var opts = "";
+  for (var y = MAX_SEASON.year; y >= MIN_SEASON.year; y--)
+    opts += '<option value="' + y + '">' + y + "年</option>";
+  yearSelect.innerHTML = opts;
+  yearSelect.addEventListener("change", function(){
+    changeSeason(Number(yearSelect.value), state.season);
+  });
+  $("seasonSelect").addEventListener("change", function(){
+    changeSeason(state.year, $("seasonSelect").value);
+  });
+  $("prevSeason").addEventListener("click", function(){
+    var i = SEASONS.indexOf(state.season);
+    if (i === 0) changeSeason(state.year - 1, "fall");
+    else changeSeason(state.year, SEASONS[i - 1]);
+  });
+  $("nextSeason").addEventListener("click", function(){
+    var i = SEASONS.indexOf(state.season);
+    if (i === 3) changeSeason(state.year + 1, "winter");
+    else changeSeason(state.year, SEASONS[i + 1]);
+  });
+  $("authorInput").addEventListener("input", function(){
+    state.author = $("authorInput").value.trim();
+  });
+  $("searchInput").addEventListener("input", function(){
+    state.search = $("searchInput").value;
+    renderCatalog();
+  });
+  document.querySelectorAll(".chip[data-fmt]").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      state.fmt = chip.getAttribute("data-fmt");
+      document.querySelectorAll(".chip[data-fmt]").forEach(function(c){
+        c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+      });
+      renderCatalog();
+    });
+  });
+  $("sortSelect").addEventListener("change", function(){
+    state.sort = $("sortSelect").value;
+    renderCatalog();
+  });
+  $("viewCopyBtn").addEventListener("click", function(){
+    if (buildShareUrl()) copyText(buildShareUrl(), true);
+  });
+  $("viewShareText").addEventListener("click", function(){ this.select(); });
+  function openFromText(){
+    var parsed = parseShare($("openText").value);
+    var st = $("openStatus");
+    if (!parsed){
+      st.textContent = "ランキングを読み取れませんでした。共有リンク全体か、「?v=1…」で始まる末尾の文字列を貼ってください。";
+      st.className = "status warn";
+      return;
+    }
+    st.textContent = "";
+    st.className = "status";
+    openParsed(parsed);
+  }
+  $("openBtn").addEventListener("click", openFromText);
+  $("openText").addEventListener("keydown", function(e){
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) openFromText();
+  });
+  // リンク全体や末尾の文字列を貼ったら、ボタンなしでそのまま開く。
+  // 上部の欄以外でも、入力欄でない場所への貼り付けなら受け付ける
+  document.addEventListener("paste", function(e){
+    var t = e.target;
+    var editable = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+    if (editable && t.id !== "openText") return;
+    var clip = e.clipboardData || window.clipboardData;
+    if (!clip) return;
+    var text = clip.getData("text");
+    var parsed = parseShare(text);
+    if (!parsed) return;
+    e.preventDefault();
+    if (t && t.id === "openText") t.value = text;
+    openParsed(parsed);
+  });
+  // 外側の画面がURLや末尾をメッセージで渡してくる場合にも備える。
+  // 編集中（作品選択済み）の画面を横取りしないよう、未選択のときだけ開く
+  window.addEventListener("message", function(e){
+    if (state.mode !== "edit" || state.ranked.length || state.out.length) return;
+    var text = "";
+    if (typeof e.data === "string") text = e.data;
+    else if (e.data && typeof e.data === "object"){
+      try{ text = JSON.stringify(e.data); }catch(err){}
+    }
+    var parsed = parseShare(text);
+    if (parsed) openParsed(parsed);
+  });
+  $("decideBtn").addEventListener("click", function(){
+    if (!state.ranked.length) return;
+    state.justCreated = true;
+    showMode("view");
+    state.viewState = "ok";
+    renderView();
+    setStatus("", false, true);
+  });
+  $("bbBtn").addEventListener("click", function(){
+    $("rankingPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("makeOwnBtn").addEventListener("click", function(){
+    state.ranked = []; state.out = []; state.justCreated = false;
+    try{ history.replaceState(null, "", location.pathname); }catch(e){}
+    showMode("edit");
+    loadSeason();
+  });
+  $("editThisBtn").addEventListener("click", function(){
+    state.justCreated = false;
+    try{ history.replaceState(null, "", location.pathname); }catch(e){}
+    showMode("edit");
+    loadSeason();
+  });
+  window.addEventListener("hashchange", function(){
+    var parsed = parseShare(location.hash);
+    if (parsed) openParsed(parsed);
+  });
+}
+function applyParsed(parsed){
+  state.year = parsed.year; state.season = parsed.season;
+  state.author = parsed.author;
+  state.ranked = parsed.ranked; state.out = parsed.out;
+  state.justCreated = false;
+}
+function openParsed(parsed){
+  applyParsed(parsed);
+  showMode("view");
+  loadViewItems();
+}
+/* 開かれた時点でランキングが届いていないか、考えられる経路を全部見る。
+   公開共有リンクでは外側の画面が「?v=1…」「#v=1…」を本体へ渡さない
+   ことを実測済みなので、参照元URLなどに末尾が残っている場合も
+   拾えるようにしてある。 */
+function inboundParsed(){
+  var candidates = [location.search, location.hash, document.referrer, window.name];
+  for (var i = 0; i < candidates.length; i++){
+    var parsed = parseShare(candidates[i]);
+    if (parsed) return parsed;
+  }
+  return null;
+}
+(function init(){
+  initControls();
+  var parsed = inboundParsed();
+  if (parsed){
+    openParsed(parsed);
+  } else {
+    var cur = currentSeason();
+    state.year = cur.year; state.season = cur.season;
+    showMode("edit");
+    loadSeason();
+  }
+})();
+</script>
+</body>
+</html>
