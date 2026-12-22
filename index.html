@@ -368,7 +368,6 @@
 
   <footer>
     作品データ・カバー画像：<a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>（接続できない場合は <a href="https://bgm.tv" target="_blank" rel="noopener">Bangumi</a> のデータで表示。TVアニメ／ネット配信アニメ、分割クールは各クールに表示）。
-    一覧にない作品の追加、カバー画像の差し替え、翌クールの追加はチャットで頼めば反映できます。
   </footer>
 </div>
 
@@ -779,7 +778,7 @@ function buildShareSuffix(){
   if (c) parts.push("c=" + c);
   var oc = commentsParam(state.out);
   if (oc) parts.push("oc=" + oc);
-  return "?" + parts.join("&");
+  return "#" + parts.join("&");
 }
 var SHARE_BASE_URL = "https://oimiterundaro.github.io/anime-ranking/";
 function buildShareUrl(){
